@@ -1,0 +1,71 @@
+import { DAYS, LIBRARY, type DayKey, type Exercise, type Muscle } from './library';
+import type { MoveName } from './motion';
+import type { Score } from './amrap';
+
+export type Mode = 'full' | 'short';
+export type Feel = 'easy' | 'right' | 'hard';
+export interface SetLog { move: MoveName; reps: number[]; target: number }
+export interface WorkoutLog { startedAt: number; finishedAt: number; key: DayKey; mode: Mode; feel: Feel | null; muscles: Muscle[]; sets: SetLog[]; amrap?: Score }
+export interface Day { index: number; long: string; date: number; today: boolean; key?: DayKey; log?: WorkoutLog; also?: string; extra?: boolean; movedFrom?: string; skipped?: boolean }
+
+const ORDER: DayKey[] = ['mon', 'wed', 'fri'];
+const SLOTS = [1, 3, 5]; // Monday, Wednesday, Friday. 0 is Sunday.
+const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+
+export const setsPer = (mode: Mode) => (mode === 'full' ? 2 : 1);
+export const movesFor = (key: DayKey, mode: Mode): MoveName[] => (mode === 'full' || key === 'circuit' ? DAYS[key].moves : DAYS[key].moves.slice(0, 3));
+export const musclesOf = (moves: MoveName[]): Muscle[] => [...new Set(moves.map((m) => LIBRARY[m].muscle))];
+export const unit = (e: Exercise) => (e.seconds ? 'seconds' : 'reps') + (e.side ? ' each side' : '');
+export const dose = (e: Exercise, mode: Mode, target = e.goal) => (mode === 'full' ? '2 sets of ' : '1 set of ') + target + (e.seconds ? ' sec' : '') + (e.side ? ' each side' : '');
+
+/** The three workouts, longest-waiting first. Used to suggest one for an extra workout on a rest day. */
+export function queue(logs: WorkoutLog[]): DayKey[] {
+  const last = (k: DayKey) => Math.max(0, ...logs.filter((l) => l.key === k).map((l) => l.finishedAt));
+  return [...ORDER].sort((a, b) => last(a) - last(b) || ORDER.indexOf(a) - ORDER.indexOf(b));
+}
+
+/**
+ * This week, Sunday to Saturday. Each workout has its own day. If it's missed it can be done the next day,
+ * then it's skipped, and the other days never move. Friday's extra day is Saturday. Sunday stays free.
+ */
+export function week(now: Date, logs: WorkoutLog[]): Day[] {
+  const today = now.getDay();
+  const on = NAMES.map((_, i) => logs.filter((l) => new Date(l.finishedAt).toDateString() === addDays(now, i - today).toDateString()));
+  const circuit = (i: number) => on[i].some((l) => l.key === 'circuit');
+  const days: Day[] = NAMES.map((long, index) => {
+    const log = on[index].filter((l) => l.key !== 'circuit').at(-1) ?? on[index].at(-1);
+    return { index, long, date: addDays(now, index - today).getDate(), today: index === today, log, key: log?.key,
+      also: log && log.key !== 'circuit' && circuit(index) ? DAYS.circuit.title : undefined, extra: log?.key === 'circuit' };
+  });
+  SLOTS.forEach((slot, n) => {
+    const key = ORDER[n];
+    if (on.some((ls) => ls.some((l) => l.key === key))) return;
+    // A circuit on the day itself, or on its extra day, counts as that workout. Any other circuit is a bonus.
+    const instead = [slot, slot + 1].find(circuit);
+    if (instead !== undefined) { days[instead].extra = false; return; }
+    if (slot >= today) { if (!days[slot].log) days[slot].key = key; return; }
+    // Days before the first ever workout were not missed.
+    const started = logs.some((l) => l.finishedAt < addDays(now, slot - today).setHours(24, 0, 0, 0));
+    if (slot === today - 1 && !days[today].log) Object.assign(days[today], { key, movedFrom: started ? NAMES[slot] : undefined });
+    else if (started && !days[slot].log) Object.assign(days[slot], { key, skipped: true });
+  });
+  return days;
+}
+
+/** True if a workout was logged the day before, when a shorter one is easier on the joints. */
+export const trainedYesterday = (now: Date, logs: WorkoutLog[]) => logs.some((l) => new Date(l.finishedAt).toDateString() === addDays(now, -1).toDateString());
+
+/** The latest sets logged for one exercise. The circuit is left out, since it uses fewer reps. */
+export function lastSets(logs: WorkoutLog[], move: MoveName): SetLog | undefined {
+  return logs.filter((l) => l.key !== 'circuit').flatMap((l) => l.sets).filter((s) => s.move === move).at(-1);
+}
+
+/** What to aim for next: up a little after "too easy", down a little after "too hard", within safe limits. */
+export function target(logs: WorkoutLog[], move: MoveName): number {
+  const e = LIBRARY[move], log = logs.filter((l) => l.key !== 'circuit' && l.sets.some((s) => s.move === move)).at(-1);
+  if (!log) return e.goal;
+  const was = log.sets.find((s) => s.move === move)!, step = e.seconds ? 5 : 1;
+  const next = log.feel === 'easy' ? Math.max(was.target, ...was.reps) + step : log.feel === 'hard' ? was.target - 2 * step : was.target;
+  return Math.min(e.goal + 5 * step, Math.max(Math.ceil(e.goal / 2), next));
+}

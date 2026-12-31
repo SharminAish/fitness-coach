@@ -1,0 +1,32 @@
+import { DAYS } from './library';
+import { movesFor, type Mode, type WorkoutLog } from './plan';
+import type { Choice, Minutes } from './amrap';
+import type { Session } from './session';
+
+// Everything stays on this device. Storage can be blocked or damaged, so every read has a safe fallback.
+function read(key: string): any {
+  try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; }
+}
+function write(key: string, value: unknown): boolean {
+  try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+}
+export const loadMode = (): Mode => (read('coach.mode') === 'short' ? 'short' : 'full');
+export const loadMinutes = (): Minutes => (read('coach.minutes') === 15 ? 15 : 10);
+export const saveMinutes = (m: Minutes) => write('coach.minutes', m);
+export function loadChoice(): Choice {
+  const v = read('coach.circuit');
+  return v && [0, 1, 2].includes(v.level) && typeof v.since === 'number' ? v : { level: 0, since: 0 };
+}
+export const saveChoice = (c: Choice) => write('coach.circuit', c);
+export const saveMode = (mode: Mode) => write('coach.mode', mode);
+export function loadLogs(): WorkoutLog[] {
+  const v = read('coach.logs');
+  return Array.isArray(v) ? v.filter((l) => l && typeof l.finishedAt === 'number' && l.key in DAYS && Array.isArray(l.muscles) && Array.isArray(l.sets)) : [];
+}
+export const saveLogs = (logs: WorkoutLog[]) => write('coach.logs', logs);
+export function loadSession(): Session | null {
+  const v = read('coach.session');
+  const n = v && v.key in DAYS && movesFor(v.key, v.mode).length;
+  return n && v.sets?.length === n && v.targets?.length === n && typeof v.activeAt === 'number' && typeof v.phase === 'string' && (v.key !== 'circuit' || v.amrap) ? { ...v, phase: v.phase === 'score' ? 'amrap' : v.phase } : null;
+}
+export const saveSession = (s: Session | null) => write('coach.session', s);
