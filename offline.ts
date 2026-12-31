@@ -9,8 +9,8 @@ export function offline(): Plugin {
     apply: 'build',
     transformIndexHtml: () => [
       { tag: 'link', attrs: { rel: 'manifest', href: './manifest.webmanifest' }, injectTo: 'head' },
-      { tag: 'link', attrs: { rel: 'apple-touch-icon', href: './icon-180.png' }, injectTo: 'head' },
-      { tag: 'link', attrs: { rel: 'icon', type: 'image/png', href: './icon-180.png' }, injectTo: 'head' },
+      { tag: 'link', attrs: { rel: 'apple-touch-icon', href: './dumbbell-180.png' }, injectTo: 'head' },
+      { tag: 'link', attrs: { rel: 'icon', type: 'image/png', href: './dumbbell-180.png' }, injectTo: 'head' },
       { tag: 'script', children: "if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));", injectTo: 'body' }
     ],
     generateBundle: {
