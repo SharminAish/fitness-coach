@@ -2,6 +2,11 @@
   --sand: #e2d5bb; --olive: #b0ab72; --clay: #c07a5c; color-scheme: dark; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; background: var(--bg); }
+/* From the Home Screen, iPhones first lay the page out one status bar too short, leaving an empty band at the bottom (WebKit bug 301108).
+   Asking for the missing height makes the phone use the whole screen. The cap stops the page scrolling once it does. */
+@media (display-mode: standalone) { html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); } }
+/* A solid strip behind the clock, so iPhones don't blur the top of the page. */
+body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); }
 body { color: var(--ink); font: 14.5px/1.4 'Times New Roman', Times, 'Liberation Serif', serif; -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; }
@@ -39,8 +44,9 @@ p + h1 { margin-top: 2px; }
 .bars { display: flex; flex-direction: column; gap: 14px; padding: 8px 0 4px; }
 .bar { display: grid; grid-template-columns: 76px 1fr 70px; gap: 12px; align-items: center; } .bar > :last-child { text-align: right; }
 .track, .track i { display: block; height: 8px; border-radius: 4px; } .track { background: var(--line); }
-nav { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); padding: 6px 20px max(10px, env(safe-area-inset-bottom)); }
-nav button { height: 48px; display: grid; place-items: center; color: var(--quiet); } nav [aria-current] { color: var(--olive); }
+/* Tucked down toward the home indicator, but not under it. */
+nav { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); padding: 0 20px max(4px, calc(env(safe-area-inset-bottom) - 14px)); }
+nav button { height: 44px; display: grid; place-items: center; color: var(--quiet); } nav [aria-current] { color: var(--olive); }
 nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 .session { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 12px 20px max(20px, env(safe-area-inset-bottom)); }
