@@ -7,17 +7,17 @@ import { Chevron, shortDate } from './bits';
 import { progress, type Progress } from './months';
 import type { Backup as Copy, LastCopy } from './copies';
 import { DAYS, LIBRARY, TONES } from './library';
-import { combine, type WorkoutLog } from './plan';
+import { combine, fewestCircuits, setCircuits, type WorkoutLog } from './plan';
 import type { Run } from './runs';
 
-interface Props { now: Date; logs: WorkoutLog[]; runs: Run[]; copy: LastCopy | null; onBackUp: () => Promise<boolean>; onRestore: (b: Copy) => boolean }
+interface Props { now: Date; logs: WorkoutLog[]; onLogs: (l: WorkoutLog[]) => boolean; runs: Run[]; copy: LastCopy | null; onBackUp: () => Promise<boolean>; onRestore: (b: Copy) => boolean }
 
-export function History({ now, logs, runs, copy, onBackUp, onRestore }: Props) {
+export function History({ now, logs, onLogs, runs, copy, onBackUp, onRestore }: Props) {
   const shown = combine(logs);
   return (
     <main className="screen">
       <h1>History</h1>
-      <section className="card tight"><Calendar now={now} logs={shown} runs={runs} /></section>
+      <section className="card tight"><Calendar now={now} logs={shown} runs={runs} fewest={(l) => fewestCircuits(logs, l)} onCircuits={(l, n) => onLogs(setCircuits(logs, l, n, Date.now()))} /></section>
       <Stronger logs={shown} />
       <Circuits logs={logs} />
       <Backup logs={logs} runs={runs} copy={copy} onBackUp={onBackUp} onRestore={onRestore} />

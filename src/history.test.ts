@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { month, progress } from './months';
 import { copyOf, merge, notCopied, readFile, remind, toFile, WEEK } from './copies';
 import type { DayKey } from './library';
-import { circuitsDone, combine, type WorkoutLog } from './plan';
+import { circuitsDone, combine, fewestCircuits, setCircuits, type WorkoutLog } from './plan';
 
 const at = (d: number, h = 18, m = 0) => new Date(2027, m, d, h);
 const log = (d: Date, key: DayKey, reps: number[] = [10, 10], mode: 'full' | 'short' = 'full'): WorkoutLog => ({ startedAt: d.getTime() - 6e5, finishedAt: d.getTime(), key, mode, feel: 'right', muscles: ['Legs'],
@@ -63,4 +63,16 @@ describe('a Quick Workout done twice in a day', () => {
   });
   it('keeps other days and other workouts apart', () => expect(combine([q(at(1)), q(at(8)), { ...q(at(8, 20)), mode: 'full' }, log(at(8, 21), 'circuit'), log(at(8, 22), 'circuit')])).toHaveLength(5));
   it('counts only whole circuits', () => { expect(circuitsDone(q(at(1), 2))).toBe('2 circuits'); expect(circuitsDone(combine([q(at(1)), { ...q(at(1, 20)), sets: [q(at(1)).sets[0]] }])[0])).toBe('1 circuit'); expect(circuitsDone({ ...q(at(1)), sets: [q(at(1)).sets[0]] })).toBe('Part of a circuit'); expect(circuitsDone(log(at(1), 'fri'))).toBeUndefined(); });
+  it('can be corrected, changing only the latest save', () => {
+    const other = log(at(4), 'mon'), solo = [q(at(1)), other], two = setCircuits(solo, combine(solo)[0], 2, 77);
+    expect([two[0].sets.map((s) => s.reps), circuitsDone(two[0]), two[0].changed, two[1] === other, two[0].finishedAt]).toEqual([[[8, 8], [8, 8], [8, 8]], '2 circuits', 77, true, solo[0].finishedAt]);
+    expect(circuitsDone(setCircuits(two, two[0], 1, 78)[0])).toBe('1 circuit'); expect(setCircuits(solo, solo[0], 0, 1)).toBe(solo);
+    const pair = [q(at(1, 15)), q(at(1, 16))], shown = combine(pair)[0], three = setCircuits(pair, shown, 3, 9);
+    expect([fewestCircuits(pair, shown), three[0] === pair[0], circuitsDone(combine(three)[0]), setCircuits(pair, shown, 1, 9)]).toEqual([2, true, '3 circuits', pair]);
+  });
+  it('counts as not backed up after a correction, and survives a backup', () => {
+    const solo = [q(at(1))], c = copyOf(solo, [], 5), fixed = setCircuits(solo, solo[0], 2, at(2).getTime());
+    expect([notCopied(solo, c).length, notCopied(fixed, c).length, notCopied(fixed, copyOf(fixed, [], 6, c)).length]).toEqual([0, 1, 0]);
+    expect(readFile(toFile(fixed, [], {}, 9))).toMatchObject({ logs: fixed, unreadable: 0 }); expect(merge(fixed, solo)).toEqual(fixed);
+  });
 });

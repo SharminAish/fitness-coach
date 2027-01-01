@@ -20,7 +20,7 @@ const isChoice = (c: any): c is Choice => c && [0, 1, 2].includes(c.level) && nu
 /** Checks every part of a saved workout, so a damaged file can't break the app. */
 export const isLog = (l: any): l is WorkoutLog =>
   l && num(l.startedAt, 1) && num(l.finishedAt, l.startedAt) && l.finishedAt < 8e15 && Object.hasOwn(DAYS, l.key) && (l.mode === 'full' || l.mode === 'short') &&
-  [null, 'easy', 'right', 'hard'].includes(l.feel) && Array.isArray(l.muscles) && Array.isArray(l.sets) && l.sets.every(isSet) &&
+  [null, 'easy', 'right', 'hard'].includes(l.feel) && Array.isArray(l.muscles) && (l.changed === undefined || num(l.changed, 1)) && Array.isArray(l.sets) && l.sets.every(isSet) &&
   (l.amrap === undefined || isScore(l.amrap)) && (l.sets.length > 0 || l.amrap !== undefined);
 
 export const toFile = (logs: WorkoutLog[], runs: Run[], settings: Settings, now: number) => JSON.stringify({ app: APP, version: VERSION, savedAt: now, settings, logs, runs }, null, 1);
@@ -44,10 +44,11 @@ export function merge(mine: WorkoutLog[], theirs: WorkoutLog[]): WorkoutLog[] {
 
 export const mergeRuns = (mine: Run[], theirs: Run[]) => { const have = new Set(mine.map((r) => r.id)); return inOrder([...mine, ...theirs.filter((r) => !have.has(r.id) && have.add(r.id))]); };
 
-// A run is known by when it was last changed, so an edited run counts as not copied yet.
+// Workouts and runs are known here by when they last changed, so a corrected one counts as not copied yet.
+const stamp = (l: WorkoutLog) => l.changed ?? l.finishedAt;
 export const copyOf = (logs: WorkoutLog[], runs: Run[], at: number, before?: LastCopy | null): LastCopy => ({ at: Math.max(at, before?.at ?? 0),
-  ids: [...new Set([...(before?.ids ?? []), ...logs.map(id)])], runs: [...new Set([...(before?.runs ?? []), ...runs.map((r) => r.changed)])] });
-export const notCopied = (logs: WorkoutLog[], last: LastCopy | null) => logs.filter((l) => !last?.ids.includes(id(l)));
+  ids: [...new Set([...(before?.ids ?? []), ...logs.map(stamp)])], runs: [...new Set([...(before?.runs ?? []), ...runs.map((r) => r.changed)])] });
+export const notCopied = (logs: WorkoutLog[], last: LastCopy | null) => logs.filter((l) => !last?.ids.includes(stamp(l)));
 export const runsNotCopied = (runs: Run[], last: LastCopy | null) => runs.filter((r) => !last?.runs?.includes(r.changed));
 /** At most one reminder a week, and only when something is in no copy. */
 export const remind = (logs: WorkoutLog[], runs: Run[], last: LastCopy | null, dismissedAt: number, now: number) => notCopied(logs, last).length + runsNotCopied(runs, last).length > 0 && now - Math.max(last?.at ?? 0, dismissedAt) >= WEEK;

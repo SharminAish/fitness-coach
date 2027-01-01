@@ -5,7 +5,7 @@ import type { Score } from './amrap';
 export type Mode = 'full' | 'short';
 export type Feel = 'easy' | 'right' | 'hard';
 export interface SetLog { move: MoveName; reps: number[]; target: number }
-export interface WorkoutLog { startedAt: number; finishedAt: number; key: DayKey; mode: Mode; feel: Feel | null; muscles: Muscle[]; sets: SetLog[]; amrap?: Score }
+export interface WorkoutLog { startedAt: number; finishedAt: number; key: DayKey; mode: Mode; feel: Feel | null; muscles: Muscle[]; sets: SetLog[]; amrap?: Score; /** When it was corrected by hand, if ever. */ changed?: number }
 export interface Day { index: number; long: string; date: number; today: boolean; key?: DayKey; log?: WorkoutLog; also?: string; extra?: boolean; movedFrom?: string; skipped?: boolean }
 
 const ORDER: DayKey[] = ['mon', 'wed', 'fri'];
@@ -27,10 +27,11 @@ export const dose = (e: Exercise, mode: Mode, target = e.goal) => `${SETS} ${inR
  * For showing only: the same Quick Workout saved more than once in a day becomes one, with every circuit in it.
  * The saved workouts themselves are never changed.
  */
+const sameQuick = (a: WorkoutLog, b: WorkoutLog) => a.mode === 'short' && b.mode === 'short' && a.key !== 'circuit' && a.key === b.key && new Date(a.finishedAt).toDateString() === new Date(b.finishedAt).toDateString();
 export function combine(logs: WorkoutLog[]): WorkoutLog[] {
   const out: WorkoutLog[] = [];
   for (const l of logs) {
-    const i = l.key === 'circuit' || l.mode !== 'short' ? -1 : out.findIndex((x) => x.key === l.key && x.mode === 'short' && new Date(x.finishedAt).toDateString() === new Date(l.finishedAt).toDateString());
+    const i = out.findIndex((x) => sameQuick(x, l));
     if (i < 0) { out.push(l); continue; }
     const a = out.splice(i, 1)[0], moves = [...new Set([...a.sets, ...l.sets].map((s) => s.move))];
     // The time between the two doesn't count, so the length is both lengths added up.
@@ -39,10 +40,26 @@ export function combine(logs: WorkoutLog[]): WorkoutLog[] {
   }
   return out;
 }
+export const wholeCircuits = (l: WorkoutLog) => Math.min(...movesFor(l.key, 'short').map((m) => l.sets.find((s) => s.move === m)?.reps.length ?? 0));
+/** The fewest circuits a day's Quick Workout can be corrected to. If it was saved more than once, each save keeps at least one. */
+export const fewestCircuits = (logs: WorkoutLog[], shown: WorkoutLog) => {
+  const before = logs.filter((x) => sameQuick(x, shown)).slice(0, -1);
+  return 1 + Math.max(0, ...shown.sets.map((s) => before.reduce((n, l) => n + (l.sets.find((x) => x.move === s.move)?.reps.length ?? 0), 0)));
+};
+/** Corrects how many circuits a Quick Workout had. Added circuits repeat the last one's reps. Only that day's latest save changes. */
+export function setCircuits(logs: WorkoutLog[], shown: WorkoutLog, n: number, now: number): WorkoutLog[] {
+  const same = logs.filter((x) => sameQuick(x, shown)), last = same.at(-1);
+  if (!last || n < fewestCircuits(logs, shown) || !wholeCircuits(shown)) return logs;
+  const sets = shown.sets.map((s) => {
+    const before = same.slice(0, -1).reduce((k, l) => k + (l.sets.find((x) => x.move === s.move)?.reps.length ?? 0), 0);
+    return { ...s, reps: Array.from({ length: n - before }, (_, i) => s.reps[before + i] ?? s.reps.at(-1)!) };
+  });
+  return logs.map((l) => (l === last ? { ...l, sets, muscles: musclesOf(sets.map((s) => s.move)), changed: now } : l));
+}
 /** How many times the whole Quick Workout was done, or nothing for other workouts. */
 export function circuitsDone(l: WorkoutLog): string | undefined {
   if (l.key === 'circuit' || l.mode !== 'short') return undefined;
-  const n = Math.min(...movesFor(l.key, 'short').map((m) => l.sets.find((s) => s.move === m)?.reps.length ?? 0));
+  const n = wholeCircuits(l);
   return n ? `${n} circuit${n === 1 ? '' : 's'}` : 'Part of a circuit';
 }
 

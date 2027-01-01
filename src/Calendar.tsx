@@ -3,7 +3,7 @@ import { describeLog } from './amrap';
 import { Chevron } from './bits';
 import { DAYS, LIBRARY } from './library';
 import { month, toneOf, type Cell } from './months';
-import { circuitsDone, type WorkoutLog } from './plan';
+import { circuitsDone, wholeCircuits, type WorkoutLog } from './plan';
 import { dateOf, length, miles, pace, type Run } from './runs';
 
 const many = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
@@ -14,11 +14,13 @@ interface Props {
   now: Date; logs: WorkoutLog[]; runs: Run[];
   /** Runs only, as in the run window. It draws the tapped day itself. */
   runDay?: (title: string, runs: Run[]) => ReactNode;
+  /** Corrects the circuits of a Quick Workout, down to the fewest allowed. */
+  onCircuits?: (l: WorkoutLog, n: number) => boolean; fewest?: (l: WorkoutLog) => number;
   /** A day to open on, instead of the latest one this month. */
   start?: string;
 }
 /** The month, with the whole year one tap away. History and the run window share it. */
-export function Calendar({ now, logs, runs, runDay, start }: Props) {
+export function Calendar({ now, logs, runs, runDay, start, onCircuits, fewest }: Props) {
   const open = start ? dateOf(start) : now;
   const [at, setAt] = useState({ y: open.getFullYear(), m: open.getMonth() }), [yearOpen, setYearOpen] = useState(false), [picked, setPicked] = useState<number | null>(start ? open.getDate() : null);
   const index = at.y * 12 + at.m, monthOf = (d: Date) => d.getFullYear() * 12 + d.getMonth(), to = monthOf(now);
@@ -54,13 +56,13 @@ export function Calendar({ now, logs, runs, runDay, start }: Props) {
         {Array.from({ length: data.blanks }, (_, k) => <span key={'b' + k} />)}
         {data.cells.map((c) => (
           <button key={c.date} disabled={c.later} className={[c.today && 'now', c.tone && 'on', c.missed && 'miss', c.runs.length && 'ran'].filter(Boolean).join(' ')} style={{ '--tone': c.tone } as CSSProperties} aria-pressed={c === day} onClick={() => setPicked(c.date)}
-            aria-label={`${new Date(at.y, at.m, c.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${c.logs.map((l) => `, ${DAYS[l.key].title}`).join('')}${c.runs.length ? `, ${many(c.runs.length, 'run')}` : ''}${c.missed ? `, missed ${DAYS[c.missed].title}` : ''}`}><b>{c.date}</b><i /></button>
+            aria-label={`${new Date(at.y, at.m, c.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${c.logs.map((l) => `, ${DAYS[l.key].title}`).join('')}${c.runs.length ? `, ${many(c.runs.length, 'run')}` : ''}${c.missed ? `, missed ${DAYS[c.missed].title}` : ''}`}><b>{c.date}{c.runs.length > 0 && <i />}</b></button>
         ))}
       </div>
       {runDay ? day && runDay(title!, day.runs) : <>
-        <p className="legend quiet small"><span><span className="trio">{(['mon', 'wed', 'fri'] as const).map((k) => <i key={k} className="dot" style={{ background: toneOf(k) }} />)}</span>Workout</span><span><i className="dot ran" />Run</span><span><i className="dot hollow" />Missed</span></p>
+        <p className="legend quiet small"><span><span className="trio">{(['mon', 'wed', 'fri'] as const).map((k) => <i key={k} className="dot" style={{ background: toneOf(k) }} />)}</span>Workout</span><span><i className="dot ran" />Cardio</span><span><i className="dot hollow" />Missed</span></p>
         <Sum done={data.done} planned={data.planned} extra={data.extra} circuits={data.circuits} runs={count} any={logs.length > 0} />
-        {day && <Day key={`${index}-${day.date}`} title={title!} logs={day.logs} runs={day.runs} missed={day.missed && DAYS[day.missed].title} />}
+        {day && <Day key={`${index}-${day.date}`} title={title!} logs={day.logs} runs={day.runs} onCircuits={onCircuits} fewest={fewest} missed={day.missed && DAYS[day.missed].title} />}
       </>}
     </>}
   </>;
@@ -75,7 +77,24 @@ function Sum({ done, planned, extra, circuits, runs, any }: { done: number; plan
 const FELT = { easy: 'Felt too easy', right: 'Felt about right', hard: 'Felt too hard' };
 const minutes = (l: WorkoutLog) => `${Math.max(1, Math.round((l.finishedAt - l.startedAt) / 60_000))} min`;
 
-function Day({ title, logs, runs, missed }: { title: string; logs: WorkoutLog[]; runs: Run[]; missed?: string }) {
+const Moves = ({ sets }: { sets: WorkoutLog['sets'] }) => <>{sets.filter((s) => s.move in LIBRARY).map((s) => <p key={s.move} className="row"><span>{LIBRARY[s.move].name}</span><span>{s.reps.join(', ')} {LIBRARY[s.move].seconds ? 'sec' : 'reps'}</span></p>)}</>;
+
+const MOST = 9;
+/** A Quick Workout's exercises, with a way to correct how many circuits were done. The reps show what will be saved. */
+function Quick({ log, least, onSave }: { log: WorkoutLog; least: number; onSave: (n: number) => boolean }) {
+  const was = wholeCircuits(log), [n, setN] = useState<number | null>(null), [failed, setFailed] = useState(false);
+  const sets = n === null || n === was ? log.sets : log.sets.map((s) => ({ ...s, reps: Array.from({ length: n }, (_, i) => s.reps[i] ?? s.reps.at(-1)!) }));
+  return <>
+    <Moves sets={sets} />
+    {n === null ? <button className="text edit" onClick={() => setN(was)}>Edit circuits</button> : <>
+      <div className="count-edit"><button aria-label="One circuit fewer" disabled={n <= least} onClick={() => setN(n - 1)}>−</button><span aria-live="polite">{n} circuit{n === 1 ? '' : 's'}</span><button aria-label="One circuit more" disabled={n >= MOST} onClick={() => setN(n + 1)}>+</button></div>
+      {failed && <p role="alert">That couldn't be saved. Please try again.</p>}
+      <div className="split"><button className="outline" onClick={() => setN(null)}>Cancel</button><button className="primary" onClick={() => (n === was || onSave(n) ? setN(null) : setFailed(true))}>Save</button></div>
+    </>}
+  </>;
+}
+
+function Day({ title, logs, runs, missed, onCircuits, fewest }: { title: string; logs: WorkoutLog[]; runs: Run[]; missed?: string } & Pick<Props, 'onCircuits' | 'fewest'>) {
   const [open, setOpen] = useState<number | null>(null), flip = (id: number) => setOpen(open === id ? null : id);
   return (
     <div className="rule">
@@ -85,8 +104,9 @@ function Day({ title, logs, runs, missed }: { title: string; logs: WorkoutLog[];
         {logs.map((l) => <li key={l.finishedAt}>
           <button aria-expanded={open === l.finishedAt} onClick={() => flip(l.finishedAt)}><i className="dot" style={{ background: toneOf(l.key) }} /><span>{DAYS[l.key].title}</span><span className="quiet">{[circuitsDone(l), minutes(l)].filter(Boolean).join(', ')}</span><Chevron size={14} /></button>
           {open === l.finishedAt && <div className="detail quiet">
-            {l.key === 'circuit' ? <p className="row"><span>{l.amrap ? `${l.amrap.minutes}-minute clock` : 'No clock'}</span><span>{describeLog(l)}</span></p>
-              : l.sets.filter((s) => s.move in LIBRARY).map((s) => <p key={s.move} className="row"><span>{LIBRARY[s.move].name}</span><span>{s.reps.join(', ')} {LIBRARY[s.move].seconds ? 'sec' : 'reps'}</span></p>)}
+            {onCircuits && fewest && l.key !== 'circuit' && l.mode === 'short' && wholeCircuits(l) > 0 ? <Quick key={wholeCircuits(l)} log={l} least={fewest(l)} onSave={(n) => onCircuits(l, n)} />
+              : l.key === 'circuit' ? <p className="row"><span>{l.amrap ? `${l.amrap.minutes}-minute clock` : 'No clock'}</span><span>{describeLog(l)}</span></p>
+              : <Moves sets={l.sets} />}
             {l.feel && <p>{FELT[l.feel]}</p>}
           </div>}
         </li>)}

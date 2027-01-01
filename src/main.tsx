@@ -54,7 +54,7 @@ function App() {
   if (session) return <div className="app"><Workout session={session} logs={logs} saveFailed={saveFailed} onChange={keep} onLeave={() => keep(null)} onSave={save} /></div>;
   return (
     <div className="app">
-      {tab === 'home' ? <Home now={now} logs={logs} runs={runs} onRuns={keepRuns} justFinished={justFinished} copy={copy} onBackUp={backUp} onStart={(key, mode, minutes) => { unlockSound(); setJustFinished(false); keep(begin(key, mode, logs, Date.now(), minutes, loadChoice().level)); }} /> : <History now={now} logs={logs} runs={runs} copy={copy} onBackUp={backUp} onRestore={restore} />}
+      {tab === 'home' ? <Home now={now} logs={logs} runs={runs} onRuns={keepRuns} justFinished={justFinished} copy={copy} onBackUp={backUp} onStart={(key, mode, minutes) => { unlockSound(); setJustFinished(false); keep(begin(key, mode, logs, Date.now(), minutes, loadChoice().level)); }} /> : <History now={now} logs={logs} onLogs={(next) => { const ok = saveLogs(next); if (ok) setLogs(next); return ok; }} runs={runs} copy={copy} onBackUp={backUp} onRestore={restore} />}
       <nav aria-label="Main">
         {(Object.keys(ICONS) as Tab[]).map((t) => (
           <button key={t} aria-label={t === 'home' ? 'Home' : 'History'} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>

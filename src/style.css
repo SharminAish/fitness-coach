@@ -110,7 +110,10 @@ nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke
 .chart { display: block !important; padding: 6px 0 10px; } .chart svg { display: block; width: 100%; } .chart text { font-size: 12px; fill: var(--quiet); } .chart .end { font-size: 16px; fill: var(--ink); }
 .slim { padding: 4px 20px; gap: 0; } .inside { display: flex; flex-direction: column; gap: 14px; padding: 6px 0 14px; } .scores.inside { gap: 0; } .facts span:first-child { flex: 1; } .list.facts span:nth-child(2) { flex: none; }
 .nudge { background: var(--surface); border-radius: 18px; padding: 8px 6px 8px 16px; display: flex; align-items: center; gap: 6px; min-height: 60px; } .nudge span { flex: 1; } .go { height: 44px; padding: 0 14px; border-radius: 12px; background: var(--sand); color: var(--bg); font-weight: 700; }
-.cal button i { width: 7px; height: 7px; border-radius: 50%; } .cal .ran i, .dot.ran { background: var(--sand); } .cal button { gap: 2px; padding: 2px 0 3px; } .dot.ran { width: 7px; height: 7px; margin: 0 .5px; }
+/* A run is a dot under the date, inside the circle. */
+.cal b { position: relative; width: 36px; height: 36px; } .cal .ran b { padding-bottom: 7px; } .cal b i { position: absolute; left: 50%; bottom: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--ink); }
+.dot.ran { width: 7px; height: 7px; margin: 0 .5px; background: var(--ink); }
+.detail .edit { min-height: 44px; margin: -6px 0 -8px -18px; color: var(--accent); } .count-edit { display: flex; align-items: center; justify-content: center; gap: 18px; color: var(--ink); padding: 4px 0; } .count-edit button { width: 44px; height: 44px; border-radius: 50%; background: var(--raised); font-size: 20px; } .count-edit button:disabled { opacity: .35; } .count-edit span { min-width: 76px; text-align: center; } .detail .primary, .detail .outline { height: 48px; } .detail .outline { color: var(--ink); }
 
 /* The run log. */
 .tool { margin: -12px -10px -12px 0; color: var(--sand); } .today-line .icon svg, .window .icon svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -124,3 +127,4 @@ nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke
 .pace { min-height: 26px; } .pace b { font-size: 18px; } .warn { color: var(--accent); }
 .run { padding-top: 6px; } .run .row button { min-height: 44px; margin: -10px -12px -10px 0; padding: 0 12px; } .run + .run { margin-top: 8px; }
 .mile { display: flex; flex-direction: column; gap: 8px; } .mile > :last-child { text-align: right; }
+.detail .edit, .count-edit, .detail > [role='alert'], .detail .split { order: 1; }
