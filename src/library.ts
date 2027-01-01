@@ -28,7 +28,7 @@ export const LIBRARY: Record<MoveName, Exercise> = {
   birddog: { name: 'Bird dog', muscle: 'Core', gear: 'Floor or mat', goal: 8, side: true, swap: ['deadbug'], steps: ['Start on your hands and knees.', 'Reach one arm forward and the opposite leg back.', 'Return slowly and switch sides.'], avoid: 'letting your lower back sag.', works: 'deep core, lower back, glutes.', tip: 'to make it easier, move only your leg and keep both hands down.' },
   plank: { name: 'Plank', muscle: 'Core', gear: 'Floor or mat', goal: 20, seconds: true, swap: ['deadbug'], steps: ['Rest on your forearms and toes.', 'Keep a straight line from head to heels.', 'Hold still and keep breathing.'], avoid: 'hips sagging or lifting.', works: 'whole core, shoulders.', tip: 'to make it easier, keep your knees on the floor.' }
 };
-// Each day trains the whole body with a different focus. Short keeps the first three.
+// Each day trains the whole body with a different focus. Quick keeps the first three.
 export const DAYS: Record<DayKey, { title: string; focus: Muscle[]; moves: MoveName[] }> = {
   mon: { title: 'Legs & Chest', focus: ['Legs', 'Chest'], moves: ['squat', 'pushup', 'row', 'deadlift', 'floorpress', 'deadbug'] },
   wed: { title: 'Back & Core', focus: ['Back', 'Core'], moves: ['bentrow', 'bridge', 'birddog', 'press', 'pullover', 'plank'] },

@@ -17,7 +17,7 @@ export function Stage({ move, label, stage, big }: { move: MoveName | LooseMove;
     const lines = [...svg.current!.querySelectorAll<SVGPolylineElement>('[data-part]')], head = svg.current!.querySelector('circle')!;
     let id = 0, from = 0;
     const draw = (t: number) => {
-      from ||= t;
+      from ||= run ? t - m.secs * 50 : t; // after a tap, move almost at once
       const reps = (t - from) / 1000 / m.secs, over = reps >= PLAYS, now = m.at(over ? 0 : reps % 1);
       for (const l of lines) l.setAttribute('points', now[l.dataset.part as Part]);
       head.setAttribute('cx', String(now.head[0])); head.setAttribute('cy', String(now.head[1]));

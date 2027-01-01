@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Stage } from './Figure';
 import { LIBRARY, TONES } from './library';
 import type { WorkoutLog } from './plan';
-import { chime } from './device';
+import { chime, useCountdown } from './device';
 import type { Session } from './session';
 import { describe, isFull, lastLike, MOVES, repsText } from './amrap';
 import { Bar, clock, FEELS, How, HowButton, SaveFailed, Top, type Act } from './Workout';
@@ -15,6 +15,7 @@ export function Amrap({ s, a, now, secs, share, act, end }: { s: Session; a: Run
   const [shown, setShown] = useState(0), [how, setHow] = useState(false), e = LIBRARY[MOVES[shown]];
   const running = s.endAt !== null, fresh = !running && s.left === s.total, over = !running && !s.left;
   const rest = running && a.breakEnd !== null ? Math.max(0, Math.ceil((a.breakEnd - now) / 1000)) : 0;
+  useCountdown(running ? a.breakEnd : null);
   const was = useRef(rest);
   useEffect(() => { if (was.current > 0 && rest === 0 && a.breakEnd !== null) chime(); was.current = rest; }, [rest, a.breakEnd]);
   return (

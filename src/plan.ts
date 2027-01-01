@@ -13,11 +13,15 @@ const SLOTS = [1, 3, 5]; // Monday, Wednesday, Friday. 0 is Sunday.
 const NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
 
-export const setsPer = (mode: Mode) => (mode === 'full' ? 2 : 1);
+/** Every exercise is done twice. Full does both sets before moving on; Quick goes through its three exercises, then starts again. */
+export const SETS = 2;
+export const inRounds = (mode: Mode) => mode === 'short';
+/** Quick: 2 min warm-up, 6 sets of about 35 s, 5 rests of 45 s, 2 min stretch. */
+export const MINUTES: Record<Mode, number> = { full: 25, short: 12 };
 export const movesFor = (key: DayKey, mode: Mode): MoveName[] => (mode === 'full' || key === 'circuit' ? DAYS[key].moves : DAYS[key].moves.slice(0, 3));
 export const musclesOf = (moves: MoveName[]): Muscle[] => [...new Set(moves.map((m) => LIBRARY[m].muscle))];
 export const unit = (e: Exercise) => (e.seconds ? 'seconds' : 'reps') + (e.side ? ' each side' : '');
-export const dose = (e: Exercise, mode: Mode, target = e.goal) => (mode === 'full' ? '2 sets of ' : '1 set of ') + target + (e.seconds ? ' sec' : '') + (e.side ? ' each side' : '');
+export const dose = (e: Exercise, mode: Mode, target = e.goal) => `${SETS} ${inRounds(mode) ? 'rounds' : 'sets'} of ${target}` + (e.seconds ? ' sec' : '') + (e.side ? ' each side' : '');
 
 /** The three workouts, longest-waiting first. Used to suggest one for an extra workout on a rest day. */
 export function queue(logs: WorkoutLog[]): DayKey[] {
