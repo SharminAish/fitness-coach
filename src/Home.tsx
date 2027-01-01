@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Stage } from './Figure';
 import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
 import type { MoveName } from './motion';
-import { circuitsDone, combine, dose, MINUTES, movesFor, musclesOf, queue, target, trainedYesterday, week, type Mode, type WorkoutLog } from './plan';
+import { circuitsDone, combine, dose, movesFor, musclesOf, queue, target, trainedYesterday, week, type Mode, type WorkoutLog } from './plan';
 import { recovery } from './recovery';
 import { asName, type LastCopy } from './copies';
 import { Reminder } from './Backup';
@@ -83,8 +83,8 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
             </div>}
             {last && <p className="quiet">Last time: {describe(last)}</p>}
           </> : <div className="switch">
-            <button aria-pressed={mode === 'full'} onClick={() => pick('full')}>Full Workout<span className="small quiet">{MINUTES.full} min</span></button>
-            <button aria-pressed={mode === 'short'} onClick={() => pick('short')}>Quick Workout<span className="small quiet">{MINUTES.short} min</span></button>
+            <button aria-pressed={mode === 'full'} onClick={() => pick('full')}>Full Workout</button>
+            <button aria-pressed={mode === 'short'} onClick={() => pick('short')}>Quick Workout</button>
           </div>}
           {!circuit && trainedYesterday(now, logs) && <p className="quiet">You trained yesterday, so Quick Workout is a good pick today.</p>}
         </>}

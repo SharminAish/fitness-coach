@@ -16,8 +16,6 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 /** Every exercise is done twice. Full does both sets before moving on; Quick goes through its three exercises, then starts again. */
 export const SETS = 2;
 export const inRounds = (mode: Mode) => mode === 'short';
-/** Quick: 2 min warm-up, 6 sets of about 35 s, 5 rests of 45 s, 2 min stretch. */
-export const MINUTES: Record<Mode, number> = { full: 25, short: 12 };
 export const movesFor = (key: DayKey, mode: Mode): MoveName[] => (mode === 'full' || key === 'circuit' ? DAYS[key].moves : DAYS[key].moves.slice(0, 3));
 export const musclesOf = (moves: MoveName[]): Muscle[] => [...new Set(moves.map((m) => LIBRARY[m].muscle))];
 export const unit = (e: Exercise) => (e.seconds ? 'seconds' : 'reps') + (e.side ? ' each side' : '');
