@@ -4,8 +4,10 @@
  * during a workout, with a window or the backup open, or once the screen has been touched. It then waits for the next return.
  */
 export function keepUpdated() {
-  if (!('serviceWorker' in navigator)) return;
-  const sw = navigator.serviceWorker;
+  // Previews run in a closed-off frame, where only asking for this is an error.
+  let sw: ServiceWorkerContainer;
+  try { sw = navigator.serviceWorker; } catch { return; }
+  if (!sw) return;
   let ready = false, touched = false, first = !sw.controller;
   const busy = () => { try { return !!localStorage.getItem('coach.session') || !!document.querySelector('dialog[open], [data-hold]'); } catch { return true; } };
   const show = () => { if (ready && !touched && document.visibilityState === 'visible' && !busy()) { ready = false; location.reload(); } };

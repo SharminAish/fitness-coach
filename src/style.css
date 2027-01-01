@@ -14,6 +14,9 @@ h1 { font-size: 27px; line-height: 1.1; font-weight: 400; } h2 { font-size: 16px
 h1 + p { margin-top: 6px; }
 ol, ul { list-style: none; }
 .app { height: 100%; padding-top: max(12px, env(safe-area-inset-top)); max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
+/* Holds the page, and the still copy of the one sliding out. */
+.pages { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: clip; }
+.ghost { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; } .ghost:empty { display: none; }
 .screen { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 .screen > * { flex: none; }
 /* The blur can still reach about 43px below the iPhone's clock, so on the Home Screen app the first line of text starts just under that.
@@ -56,8 +59,17 @@ p + h1 { margin-top: 2px; }
 .groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 4px; } .groups button { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 12px; color: var(--quiet); } .groups [aria-pressed='true'] { background: var(--surface); color: var(--ink); }
 .ready { min-height: 64px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); } .ready .outline { height: 44px; padding: 0 16px; flex: none; } .ready [aria-pressed='true'] { background: var(--sand); border-color: var(--sand); color: var(--bg); }
 /* Tucked down toward the home indicator, but not under it. */
-nav { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); padding: 0 20px max(4px, calc(env(safe-area-inset-bottom) - 14px)); }
-nav button { height: 44px; display: grid; place-items: center; color: var(--quiet); } nav [aria-current] { color: var(--accent); }
+nav { border-top: 1px solid var(--line); padding: 0 20px max(4px, calc(env(safe-area-inset-bottom) - 14px)); }
+nav button { height: 44px; display: grid; place-items: center; color: var(--quiet); }
+.rail { position: relative; display: grid; grid-template-columns: 1fr 1fr; container-type: inline-size; }
+/* The glass is centered on its tab. 50cqw is the width of one tab; the copy inside is 1.3 times as big, so it also has to travel 1.3 times as far. */
+.glass { position: absolute; inset: 2px auto 2px 0; width: 50%; display: grid; justify-content: center; pointer-events: none; transform: translateX(calc(var(--at) * 50cqw)); transition: transform var(--move); }
+.lens { position: relative; width: 78px; height: 40px; overflow: hidden; border-radius: 14px; color: var(--accent);
+  background: linear-gradient(165deg, rgba(255, 238, 210, .2), rgba(255, 238, 210, 0) 46%, rgba(255, 238, 210, .1)), var(--surface); box-shadow: 0 1px 2px rgba(10, 6, 4, .2), 0 4px 14px -4px rgba(10, 6, 4, .5); }
+.lens::after { content: ''; position: absolute; inset: 0; border-radius: inherit; --rim: rgba(255, 238, 210, .42); box-shadow: inset 0 0 0 .5px var(--rim), inset 1px 1.5px 1px -.5px var(--rim), inset -1px -1.5px 1px -.5px var(--rim), inset 0 0 9px rgba(255, 238, 210, .14); }
+.under { position: absolute; inset: 0; transform: translateX(calc(var(--at) * -65cqw)); transition: transform var(--move); }
+.under > span { position: absolute; inset: 0; display: grid; place-items: center; transform: translateX(calc(var(--i) * 65cqw)) scale(1.3); }
+@media (prefers-reduced-motion: reduce) { .glass, .under { transition: none; } }
 nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 .session { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 12px 20px max(20px, env(safe-area-inset-bottom)); }
