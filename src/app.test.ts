@@ -5,11 +5,13 @@ import { dose, lastSets, movesFor, musclesOf, target, trainedYesterday, week, ty
 import { begin, position, reduce, remaining, reopen, toLog, type Action, type Session } from './session';
 import { LOOSE } from './warmup';
 import { describe as say, describeLog, lastLike, suggest, type Minutes } from './amrap';
-import { recovery } from './recovery';
+import { recovery, when, type Sore } from './recovery';
+import { shade } from './body';
+import type { Run } from './runs';
 
 const at = (d: number, h = 9) => new Date(2026, 11, d, h);
 const log = (d: Date, key: DayKey = 'mon', feel: Feel | null = null, reps = [10, 10]): WorkoutLog => ({ startedAt: d.getTime(), finishedAt: d.getTime(), key, mode: 'full', feel, muscles: ['Legs', 'Core'], sets: [{ move: 'squat', reps, target: 10 }] });
-const of = (logs: WorkoutLog[], now: Date, m: string) => recovery(logs, now.getTime()).find((r) => r.muscle === m)!;
+const of = (logs: WorkoutLog[], now: Date, m: string) => recovery(logs, [], {}, now.getTime()).find((r) => r.muscle === m)!;
 const plan = (now: Date, logs: WorkoutLog[]) => week(now, logs).filter((d) => d.key).map((d) => `${d.long.slice(0, 3)} ${d.key}${d.log ? '*' : ''}${d.movedFrom ? ' from ' + d.movedFrom : ''}${d.skipped ? ' skipped' : ''}`);
 
 describe('week', () => {
@@ -155,15 +157,52 @@ describe('session', () => {
   });
 });
 describe('recovery', () => {
-  it('is ready with no logs', () => expect(recovery([], Date.now()).every((r) => r.percent === 100 && r.hoursLeft === 0)).toBe(true));
-  it('drops after a workout and refills', () => {
-    const logs = [log(at(29))];
-    expect(of(logs, at(29), 'Legs')).toMatchObject({ percent: 0, hoursLeft: 48 });
-    expect(of(logs, at(30), 'Legs')).toMatchObject({ percent: 50, hoursLeft: 24 });
-    expect(of(logs, at(31), 'Legs')).toMatchObject({ percent: 100, hoursLeft: 0 });
-    expect(of(logs, at(29), 'Chest').percent).toBe(100);
+  const done = (key: DayKey, n: number, feel: Feel | null = null, d = at(29)): WorkoutLog => ({ ...log(d, key, feel), mode: 'short', sets: movesFor(key, 'short').map((move) => ({ move, reps: Array<number>(n).fill(8), target: 8 })) });
+  const run = (min: number, d = at(29)): Run => ({ id: d.getTime(), changed: d.getTime(), day: '2026-12-29', secs: min * 60, dist: 100, bpm: null });
+  const legs = (runs: Run[], now: Date, sore: Sore = {}, logs: WorkoutLog[] = []) => recovery(logs, runs, sore, now.getTime()).find((r) => r.muscle === 'Legs')!;
+  it('is ready with nothing logged', () => expect(recovery([], [], {}, Date.now()).every((r) => !r.heat && !r.hoursLeft && !r.sore)).toBe(true));
+  it('is strongest right after a workout, then fades to nothing', () => {
+    const logs = [done('fri', 2)], [now, later, end] = [at(29), at(30), at(31, 23)].map((t) => of(logs, t, 'Shoulders'));
+    expect(now.heat).toBe(1);
+    expect(later.heat).toBeGreaterThan(0); expect(later.heat).toBeLessThan(0.5);
+    expect(end).toMatchObject({ heat: 0, hoursLeft: 0 });
+    expect(of(logs, at(29), 'Back').heat).toBe(0);
   });
-  it('counts from the latest workout', () => expect(of([log(at(27)), log(at(30))], at(30), 'Core').percent).toBe(0));
+  it('lasts longer after more sets or a hard workout, and shorter after an easy one', () => {
+    const left = (n: number, feel: Feel | null) => of([done('fri', n, feel)], at(29), 'Legs').hoursLeft;
+    expect(left(4, null)).toBeGreaterThan(left(2, null));
+    expect(left(2, 'hard')).toBeGreaterThan(left(2, 'right')); expect(left(2, 'easy')).toBeLessThan(left(2, 'right'));
+    expect(left(2, null)).toBe(left(2, 'right'));
+  });
+  it('counts helping muscles half and ignores sets with no reps', () => {
+    const press = { ...done('fri', 2), sets: [{ move: 'press' as const, reps: [8, 0], target: 8 }] };
+    expect(of([press], at(29), 'Shoulders').heat).toBe(0.5); expect(of([press], at(29), 'Arms').heat).toBe(0.25);
+  });
+  it('colors legs by how long a run was', () => {
+    const [short, mid, long] = [5, 25, 60].map((m) => legs([run(m)], at(29)));
+    expect(mid.hoursLeft).toBe(24.5); expect(mid.heat).toBe(0.75);
+    expect(short.heat).toBeLessThan(mid.heat); expect(long).toMatchObject({ heat: 1, hoursLeft: 42 });
+    expect(recovery([], [run(25)], {}, at(29).getTime()).filter((r) => r.heat).map((r) => r.muscle)).toEqual(['Legs']);
+  });
+  it('counts a run typed in on a later day from noon of its own day', () => expect(legs([{ ...run(25), id: at(30, 9).getTime() }], at(30)).hoursLeft).toBe(3.5));
+  it('keeps the longer of a run and a workout', () => {
+    const logs = [done('fri', 2)], alone = of(logs, at(29), 'Legs');
+    expect(legs([run(5)], at(29), {}, logs)).toMatchObject({ hoursLeft: alone.hoursLeft, heat: 1 });
+  });
+  it('keeps a sore muscle colored for a day', () => {
+    const sore = { Legs: at(29).getTime() };
+    expect(legs([], at(30, 8), sore)).toMatchObject({ sore: true, hoursLeft: 1, heat: 0.6 });
+    expect(legs([], at(30, 9), sore)).toMatchObject({ sore: false, hoursLeft: 0, heat: 0 });
+  });
+  it('says when in plain words', () => {
+    const say = (h: number, from: Date) => when(h, from.getTime());
+    expect([say(2, at(29, 20)), say(6, at(29, 20)), say(3, at(29, 9)), say(24, at(29, 18)), say(38, at(29, 18))]).toEqual(['tonight', 'tonight', 'this afternoon', 'tomorrow evening', 'Thursday morning']);
+  });
+  it('shows white only when a muscle is ready', () => {
+    const white = shade('Legs', 0).map((c) => Math.round(c * 255));
+    expect(white).toEqual([230, 220, 203]);
+    expect(shade('Legs', 0.01).map((c) => Math.round(c * 255))).not.toEqual(white);
+  });
 });
 it('loops every move without a jump or a broken number', () => {
   const loose = [LOOSE.warm, LOOSE.stretch].flatMap((x) => [...x.full.moves, ...x.short.moves]).map((x) => x.move);

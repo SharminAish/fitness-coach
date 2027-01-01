@@ -3,7 +3,7 @@ import { Stage } from './Figure';
 import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
 import type { MoveName } from './motion';
 import { circuitsDone, combine, dose, movesFor, musclesOf, queue, target, trainedYesterday, week, type Mode, type WorkoutLog } from './plan';
-import { recovery } from './recovery';
+import { RecoveryPanel } from './Recovery';
 import { asName, type LastCopy } from './copies';
 import { Reminder } from './Backup';
 import { RunLog } from './RunLog';
@@ -108,31 +108,7 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
           </>}
         </div>}
       </section>
-      <RecoveryPanel logs={logs} now={now.getTime()} startOpen={justFinished} />
+      <RecoveryPanel logs={logs} runs={runs} now={now.getTime()} startOpen={justFinished} />
     </main>
-  );
-}
-
-function RecoveryPanel({ logs, now, startOpen }: { logs: WorkoutLog[]; now: number; startOpen: boolean }) {
-  const [open, setOpen] = useState(startOpen);
-  const bars = recovery(logs, now), busy = bars.filter((b) => b.hoursLeft > 0).length;
-  return (
-    <section>
-      <button className="fold row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <h2>Recovery</h2>
-        <span className="quiet">{busy ? `${busy} of ${bars.length} recovering` : 'All ready'}
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span>
-      </button>
-      {open && <div className="bars">
-        {bars.map((b) => (
-          <div key={b.muscle} className="bar">
-            <span>{b.muscle}</span>
-            <span className="track"><i style={{ width: `${Math.max(5, b.percent)}%`, background: TONES[b.muscle].tone }} /></span>
-            <span className="quiet">{b.hoursLeft ? `${b.hoursLeft} h left` : 'Ready'}</span>
-          </div>
-        ))}
-        <p className="quiet small">{logs.length ? 'An estimate from your logged workouts, not a measurement.' : 'These bars drop after your first logged workout, then refill. They are an estimate, not a measurement.'}</p>
-      </div>}
-    </section>
   );
 }
