@@ -12,7 +12,7 @@ const Arrow = ({ back, ...p }: { back?: boolean; 'aria-label': string; disabled:
 
 interface Props {
   now: Date; logs: WorkoutLog[]; runs: Run[];
-  /** For the run window: how to draw a day's runs. Workouts are then only shown, never missed or editable. */
+  /** For the run window: how to draw a day's runs. Workouts are then only shown, not editable. */
   runDay?: (runs: Run[]) => ReactNode;
   /** Corrects the circuits of a Quick Workout, down to the fewest allowed. */
   onCircuits?: (l: WorkoutLog, n: number) => boolean; fewest?: (l: WorkoutLog) => number;
@@ -30,6 +30,7 @@ export function Calendar({ now, logs, runs, runDay, start, onCircuits, fewest }:
   const data = month(at.y, at.m, logs, now, runs), count = data.cells.reduce((n, c) => n + c.runs.length, 0), busy = (c: Cell) => c.logs.length + c.runs.length > 0;
   // Opens on the latest active day of the month, until another day is tapped.
   const day = data.cells.find((c) => c.date === (picked ?? data.cells.filter((c) => (runDay ? c.runs.length > 0 : busy(c))).at(-1)?.date)), title = day && new Date(at.y, at.m, day.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const legend = <p className="legend quiet small"><span><span className="trio">{(['mon', 'wed', 'fri'] as const).map((k) => <i key={k} className="dot" style={{ background: toneOf(k) }} />)}</span>Workout</span><span><i className="dot ran" />Cardio</span><span><i className="dot hollow" />Missed</span></p>;
   return <>
     <div className="row months">
       <div className="row">
@@ -46,25 +47,27 @@ export function Calendar({ now, logs, runs, runDay, start, onCircuits, fewest }:
         const d = month(at.y, m, logs, now, runs), i = at.y * 12 + m, sum = (k: 'logs' | 'runs') => d.cells.reduce((a, c) => a + c[k].length, 0), name = new Date(at.y, m, 1);
         return <button key={m} disabled={i < from || i > to} aria-current={i === to ? 'date' : undefined} aria-label={`${name.toLocaleDateString('en-US', { month: 'long' })}, ${many(sum('logs'), 'workout')}, ${many(sum('runs'), 'run')}`} onClick={() => { go(i); setYearOpen(false); }}>
           <span>{name.toLocaleDateString('en-US', { month: 'short' })}</span>
-          <span className="mini">{Array.from({ length: d.blanks }, (_, k) => <i key={'b' + k} className="none" />)}{d.cells.map((c) => <i key={c.date} className={busy(c) ? 'on' : undefined} style={{ background: c.tone && c.runs.length ? `radial-gradient(var(--ink) 1.6px, ${c.tone} 2px)` : c.tone ?? (c.runs.length ? 'var(--ink)' : undefined) }} />)}</span>
+          <span className="mini">{Array.from({ length: d.blanks }, (_, k) => <i key={'b' + k} className="none" />)}{d.cells.map((c) => <i key={c.date} className={busy(c) ? 'on' : c.missed && 'miss'} style={{ background: c.tone && c.runs.length ? `radial-gradient(var(--ink) 1.6px, ${c.tone} 2px)` : c.tone ?? (c.runs.length ? 'var(--ink)' : undefined) }} />)}</span>
         </button>;
       })}</div>
+      {legend}
       <p className="quiet small mid">Tap a month to open it</p>
     </> : <>
       <div className="cal">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="quiet small" aria-hidden="true">{d}</span>)}
         {Array.from({ length: data.blanks }, (_, k) => <span key={'b' + k} />)}
         {data.cells.map((c) => (
-          <button key={c.date} disabled={c.later} className={[c.today && 'now', c.tone && 'on', !runDay && c.missed && 'miss', c.runs.length && 'ran'].filter(Boolean).join(' ')} style={{ '--tone': c.tone } as CSSProperties} aria-pressed={c === day} onClick={() => setPicked(c.date)}
-            aria-label={`${new Date(at.y, at.m, c.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${c.logs.map((l) => `, ${DAYS[l.key].title}`).join('')}${c.runs.length ? `, ${many(c.runs.length, 'run')}` : ''}${!runDay && c.missed ? `, missed ${DAYS[c.missed].title}` : ''}`}><b>{c.date}{c.runs.length > 0 && <i />}</b></button>
+          <button key={c.date} disabled={c.later} className={[c.today && 'now', c.tone && 'on', c.missed && 'miss', c.runs.length && 'ran'].filter(Boolean).join(' ')} style={{ '--tone': c.tone } as CSSProperties} aria-pressed={c === day} onClick={() => setPicked(c.date)}
+            aria-label={`${new Date(at.y, at.m, c.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${c.logs.map((l) => `, ${DAYS[l.key].title}`).join('')}${c.runs.length ? `, ${many(c.runs.length, 'run')}` : ''}${c.missed ? `, missed ${DAYS[c.missed].title}` : ''}`}><b>{c.date}{c.runs.length > 0 && <i />}</b></button>
         ))}
       </div>
-      <p className="legend quiet small"><span><span className="trio">{(['mon', 'wed', 'fri'] as const).map((k) => <i key={k} className="dot" style={{ background: toneOf(k) }} />)}</span>Workout</span><span><i className="dot ran" />Cardio</span>{!runDay && <span><i className="dot hollow" />Missed</span>}</p>
+      {legend}
       {runDay ? day && <div className="rule">
         <p className="quiet small">{title}</p>
         {runDay(day.runs)}
         {day.logs.map((l) => <p key={l.finishedAt} className="row did"><span><i className="dot" style={{ background: toneOf(l.key) }} />{DAYS[l.key].title}</span><span className="quiet">{about(l)}</span></p>)}
-        {!busy(day) && <p className="only">Nothing logged</p>}
+        {!day.logs.length && day.missed && <p className="only">{DAYS[day.missed].title}, missed</p>}
+        {!busy(day) && !day.missed && <p className="only">Nothing logged</p>}
       </div> : <>
         <Sum done={data.done} planned={data.planned} extra={data.extra} circuits={data.circuits} runs={count} any={logs.length > 0} />
         {day && <Day key={`${index}-${day.date}`} title={title!} logs={day.logs} runs={day.runs} onCircuits={onCircuits} fewest={fewest} missed={day.missed && DAYS[day.missed].title} />}
