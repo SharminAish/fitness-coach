@@ -5,19 +5,19 @@ html, body, #root { height: 100%; background: var(--bg); }
 /* From the Home Screen, iPhones first lay the page out one status bar too short, leaving an empty band at the bottom (WebKit bug 301108).
    Asking for the missing height makes the phone use the whole screen. The cap stops the page scrolling once it does. */
 @media (display-mode: standalone) { html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); } }
-/* A solid strip behind the clock, so iPhones don't blur the top of the page. */
-body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); }
+/* iPhones blur the top of the page unless a solid strip sits there and the status bar style is "default" (read only when the icon is added). */
+body::before { content: ''; position: fixed; inset: 0 0 auto; height: max(12px, env(safe-area-inset-top)); background: var(--bg); }
 body { color: var(--ink); font: 14.5px/1.4 'Times New Roman', Times, 'Liberation Serif', serif; -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; }
 h1 { font-size: 27px; line-height: 1.1; font-weight: 400; } h2 { font-size: 16px; font-weight: 400; }
 h1 + p { margin-top: 6px; }
 ol, ul { list-style: none; }
-.app { height: 100%; padding-top: env(safe-area-inset-top); max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
-.screen { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 6px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.app { height: 100%; padding-top: max(12px, env(safe-area-inset-top)); max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
+.screen { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 .screen > * { flex: none; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.quiet { color: var(--quiet); } .small { font-size: 13px; }
+.quiet { color: var(--quiet); } .today-line { font-size: 16px; } .small { font-size: 13px; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 0 -6px; }
 .week button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; border-radius: 16px; font-size: 13px; color: var(--quiet); }
 .week [aria-pressed='true'] { background: var(--surface); color: var(--ink); }
