@@ -39,7 +39,7 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
     <main className="screen">
       <header className="row today-line">
         <span>{now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
-        <RunLog now={now} runs={runs} onRuns={onRuns} />
+        <RunLog now={now} logs={logs} runs={runs} onRuns={onRuns} />
       </header>
       <div className="week">
         {days.map((d) => (

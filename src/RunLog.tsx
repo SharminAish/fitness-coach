@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Calendar } from './Calendar';
-import { blank, dateOf, dayOf, digits, length, longest, miles, pace, paceOf, problem, put, showDist, showTime, toDraft, toRun, type Draft, type Run } from './runs';
+import { combine, type WorkoutLog } from './plan';
+import { blank, dateOf, dayOf, digits, length, miles, pace, paceOf, problem, put, showDist, showTime, toDraft, toRun, type Draft, type Run } from './runs';
 import { loadDraft, saveDraft } from './storage';
 
-interface Props { now: Date; runs: Run[]; onRuns: (r: Run[]) => boolean }
+interface Props { now: Date; logs: WorkoutLog[]; runs: Run[]; onRuns: (r: Run[]) => boolean }
 type View = { at: 'form'; edit?: Run } | { at: 'calendar'; day?: string };
 
 const Icon = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) =>
@@ -11,7 +12,7 @@ const Icon = ({ label, d, onClick }: { label: string; d: string; onClick: () => 
 const CAL = 'M7 5.5h10a3 3 0 0 1 3 3V17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8.5a3 3 0 0 1 3-3zM4 10h16M8.5 3.5v4M15.5 3.5v4', PLUS = 'M12 5.5v13M5.5 12h13', CLOSE = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
 
 /** The running figure on Home, and the window it opens. */
-export function RunLog({ now, runs, onRuns }: Props) {
+export function RunLog({ now, logs, runs, onRuns }: Props) {
   const [view, setView] = useState<View | null>(null);
   const close = () => setView(null);
   return <>
@@ -23,27 +24,14 @@ export function RunLog({ now, runs, onRuns }: Props) {
         onDelete={() => { if (onRuns(runs.filter((r) => r.id !== view.edit!.id))) setView({ at: 'calendar', day: view.edit!.day }); }} />
     </Window>}
     {view?.at === 'calendar' && <Window key="calendar" title="Your runs" onClose={close} tools={<Icon label="Log a run" d={PLUS} onClick={() => setView({ at: 'form' })} />}>
-      <Calendar now={now} logs={[]} runs={runs} start={view.day} runDay={(title, list) => <div className="rule">
-        <p className="quiet small">{title}</p>
-        {!list.length && <p className="only">No run</p>}
+      <Calendar now={now} logs={combine(logs)} runs={runs} start={view.day} runDay={(list) => <>
         {list.map((r) => <div key={r.id} className="run">
-          <div className="row"><span>{miles(r)} mi in {length(r.secs)}, {r.whole ? 'ran it all' : 'took walk breaks'}</span><button className="quiet" onClick={() => setView({ at: 'form', edit: r })}>Edit</button></div>
+          <div className="row"><span>{miles(r)} mi in {length(r.secs)}</span><button className="quiet" onClick={() => setView({ at: 'form', edit: r })}>Edit</button></div>
           <p className="quiet small">{pace(r.secs, r.dist)} a mile{r.bpm ? `, heart rate ${r.bpm}` : ''}</p>
         </div>)}
-      </div>} />
-      <Mile best={longest(runs)} />
+      </>} />
     </Window>}
   </>;
-}
-
-function Mile({ best }: { best: number }) {
-  return (
-    <div className="rule mile">
-      <p className="row"><span>Longest run without walking</span><b>{best ? `${miles({ dist: best })} mi` : 'None yet'}</b></p>
-      <span className="track"><i style={{ width: `${Math.min(100, best)}%`, background: 'var(--sand)' }} /></span>
-      <p className="quiet small">1 mile</p>
-    </div>
-  );
 }
 
 /** A window over the page. The X, a tap outside and the Escape key all close it. */
@@ -82,7 +70,7 @@ function Form({ now, edit, onSave, onDelete }: { now: Date; edit?: Run; onSave: 
   const save = () => {
     const wrong = problem(d, new Date());
     if (wrong) return setNote(wrong);
-    if (!onSave(toRun(d, Date.now(), edit?.id))) return setNote("The run couldn't be saved. Please try again.");
+    if (!onSave(toRun(d, Date.now(), edit))) return setNote("The run couldn't be saved. Please try again.");
     if (!edit) saveDraft(null);
   };
   return <>
@@ -97,7 +85,6 @@ function Form({ now, edit, onSave, onDelete }: { now: Date; edit?: Run; onSave: 
       <Digits label="Avg. Heart Rate" unit="BPM" hint="Optional" value={d.bpm} show={(x) => x} max={3} onChange={(bpm) => set({ bpm })} />
     </div>
     <p className="row pace" role="status">{note ? <span className="warn">{note}</span> : <><span className="quiet">Your pace</span><b>{speed ? `${speed} a mile` : '–'}</b></>}</p>
-    <div className="switch"><button aria-pressed={d.whole} onClick={() => set({ whole: true })}>Ran it all</button><button aria-pressed={!d.whole} onClick={() => set({ whole: false })}>Took walk breaks</button></div>
     <button className="primary" onClick={save}>{edit ? 'Save changes' : 'Save run'}</button>
     {edit && <button className="text" onClick={() => (sure ? onDelete() : setSure(true))}>{sure ? 'Tap again to delete this run' : 'Delete run'}</button>}
   </>;

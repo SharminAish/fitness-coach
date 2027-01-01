@@ -52,5 +52,5 @@ export function addSettings(s: Settings) {
 export function loadRuns(): Run[] { const v = read('coach.runs'); return Array.isArray(v) ? v.filter(isRun) : []; }
 export const saveRuns = (r: Run[]) => write('coach.runs', r);
 /** A half-typed run is kept, so closing the window by accident loses nothing. */
-export function loadDraft(): Draft | null { const v = read('coach.runDraft'); return v && ['day', 'time', 'dist', 'bpm'].every((k) => typeof v[k] === 'string') && typeof v.whole === 'boolean' ? v : null; }
+export function loadDraft(): Draft | null { const v = read('coach.runDraft'); return v && ['day', 'time', 'dist', 'bpm'].every((k) => typeof v[k] === 'string') ? { day: v.day, time: v.time, dist: v.dist, bpm: v.bpm } : null; }
 export const saveDraft = (d: Draft | null) => write('coach.runDraft', d);

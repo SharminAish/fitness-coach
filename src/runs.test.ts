@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { copyOf, mergeRuns, readFile, remind, runsNotCopied, toFile, WEEK } from './copies';
 import { month } from './months';
-import { blank, digits, isRun, longest, paceOf, problem, put, showDist, showTime, toDraft, toRun, type Draft, type Run } from './runs';
+import { blank, digits, isRun, paceOf, problem, put, showDist, showTime, toDraft, toRun, type Draft, type Run } from './runs';
 
 const now = new Date(2027, 0, 29, 17), T = now.getTime();
 const type = (keys: string, show: (d: string) => string, max: number) => [...keys].reduce((d, k) => digits(k === '<' ? show(d).slice(0, -1) : show(d) + k, d, max), '');
-const draft = (p: Partial<Draft> = {}): Draft => ({ ...blank(now), time: '1024', dist: '80', bpm: '148', ...p }), run = (day: string, dist = 80, whole = true, id = T): Run => ({ id, changed: id, day, secs: 624, dist, bpm: null, whole });
+const draft = (p: Partial<Draft> = {}): Draft => ({ ...blank(now), time: '1024', dist: '80', bpm: '148', ...p }), run = (day: string, dist = 80, id = T): Run => ({ id, changed: id, day, secs: 624, dist, bpm: null });
 
 describe('typing', () => {
   it('fills in the time from the right', () => expect(['1', '12', '123', '1234', '12345', '123456', '0', '1234<', '1<', '05'].map((k) => showTime(type(k, showTime, 5)))).toEqual(['0:01', '0:12', '1:23', '12:34', '123:45', '123:45', '', '1:23', '', '0:05']));
@@ -19,13 +19,13 @@ it('asks for a fix only when one is needed', () => {
 it('saves, edits and keeps runs in order', () => {
   const r = toRun(draft(), T); expect(isRun(r)).toBe(true); expect(r).toMatchObject({ secs: 624, dist: 80, bpm: 148, day: '2027-01-29' }); expect(toDraft(r)).toEqual(draft());
   expect(toDraft({ ...r, secs: 5 }).time).toBe('5'); expect(toDraft({ ...r, secs: 60 }).time).toBe('100');
-  const all = put(put([], r), run('2027-01-05', 50, true, T + 1)); expect(all.map((x) => x.day)).toEqual(['2027-01-05', '2027-01-29']);
-  const edited = put(all, toRun(draft({ dist: '90' }), T + 9, r.id)); expect([edited.length, edited[1].dist, edited[1].id]).toEqual([2, 90, T]);
+  const all = put(put([], r), run('2027-01-05', 50, T + 1)); expect(all.map((x) => x.day)).toEqual(['2027-01-05', '2027-01-29']);
+  const edited = put(all, toRun(draft({ dist: '90' }), T + 9, r)); expect([edited.length, edited[1].dist, edited[1].id]).toEqual([2, 90, T]);
 });
-it('counts only runs without walking toward the mile', () => expect([longest([]), longest([run('2027-01-01', 150, false), run('2027-01-02', 60), run('2027-01-03', 70)])]).toEqual([0, 70]));
-it('puts runs on their day in the calendar', () => { const m = month(2027, 0, [], now, [run('2027-01-05'), run('2027-01-05', 20, true, 5), run('2026-12-05')]); expect(m.cells.filter((c) => c.runs.length).map((c) => [c.date, c.runs.length])).toEqual([[5, 2]]); expect(m.planned).toBe(0); });
+it('keeps the walk breaks answer already saved with a run', () => { const old = { ...run('2027-01-01', 145), whole: false }; expect(isRun(old)).toBe(true); expect(toRun({ ...toDraft(old), dist: '150' }, T + 1, old)).toEqual({ ...old, changed: T + 1, dist: 150 }); expect(readFile(toFile([], [old], {}, T))).toMatchObject({ runs: [old] }); });
+it('puts runs on their day in the calendar', () => { const m = month(2027, 0, [], now, [run('2027-01-05'), run('2027-01-05', 20, 5), run('2026-12-05')]); expect(m.cells.filter((c) => c.runs.length).map((c) => [c.date, c.runs.length])).toEqual([[5, 2]]); expect(m.planned).toBe(0); });
 describe('backup', () => {
-  const runs = [run('2027-01-05', 50, true, 5), run('2027-01-29')];
+  const runs = [run('2027-01-05', 50, 5), run('2027-01-29')];
   it('holds runs, reads copies made before the run log, and leaves out damaged ones', () => {
     expect(readFile(toFile([], runs, {}, T))).toMatchObject({ runs, unreadable: 0 });
     const old = JSON.parse(toFile([], [], {}, T)); delete old.runs; expect(readFile(JSON.stringify(old))).toMatchObject({ runs: [], unreadable: 0 });
