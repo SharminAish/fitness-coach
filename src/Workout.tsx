@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Figure } from './Figure';
-import { DAYS, LIBRARY, TONES } from './library';
+import { Figure, PLAYS } from './Figure';
+import { DAYS, LIBRARY, TONES, type Exercise } from './library';
 import { frames, type LooseMove, type MoveName } from './motion';
 import { lastSets, movesFor, setsPer, unit, type Feel, type WorkoutLog } from './plan';
 import { chime, unlockSound, useAwake } from './device';
@@ -45,25 +45,40 @@ export function Top({ left, right }: { left: ReactNode; right: string }) {
   return <header className="row quiet top">{left}<span>{right}</span></header>;
 }
 
-/** The big drawing. Tap it to pause; the words below follow the movement. */
-export function Stage({ move, label, stage, cues }: { move: MoveName | LooseMove; label: string; stage: string; cues?: [string, string] }) {
-  const box = useRef<HTMLButtonElement>(null), [paused, setPaused] = useState(false);
-  const toggle = () => { const v = box.current?.querySelector('svg'); if (paused) v?.unpauseAnimations(); else v?.pauseAnimations(); setPaused(!paused); };
-  const f = frames(move), cue = { animationDuration: `${parseFloat(f.dur) / (f.both ? 2 : 1)}s`, animationPlayState: paused ? 'paused' : 'running' };
+/** The big drawing. The figure does the exercise twice and stops; a tap anywhere on it plays it again. */
+export function Stage({ move, label, stage }: { move: MoveName | LooseMove; label: string; stage: string }) {
+  const [run, setRun] = useState(0), [done, setDone] = useState(false);
+  useEffect(() => {
+    setDone(false);
+    const id = setTimeout(() => setDone(true), parseFloat(frames(move).dur) * PLAYS * 1000);
+    return () => clearTimeout(id);
+  }, [move, run]);
   return (
-    <button ref={box} className="stage big" style={{ backgroundColor: stage }} onClick={toggle} aria-label={`${paused ? 'Play' : 'Pause'} the demonstration`}>
-      <Figure move={move} label={`Figure doing: ${label}`} />
-      {cues && <span className="cues"><span style={cue}>{cues[0]}</span><span style={cue}>{cues[1]}</span></span>}
-      <svg className="pause" viewBox="0 0 24 24" aria-hidden="true"><path d={paused ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14'} /></svg>
+    <button className="stage big" style={{ backgroundColor: stage }} onClick={() => setRun(run + 1)} aria-label={`Show ${label} again`}>
+      <Figure move={move} label={`Figure doing: ${label}`} run={run} />
+      {done && <svg className="replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" /></svg>}
     </button>
   );
 }
+
+export const HowButton = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
+  <button className="icon" aria-label="How to do it" aria-expanded={open} onClick={onClick}>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 1.9M12 16.6v.1" /></svg>
+  </button>
+);
+export const How = ({ e }: { e: Exercise }) => (
+  <div className="how">
+    <ol>{e.steps.map((t) => <li key={t}>{t}</li>)}</ol>
+    <p className="quiet">Avoid: {e.avoid}</p><p className="quiet">Works: {e.works}</p><p className="quiet">(Tip: {e.tip})</p>
+  </div>
+);
 
 export type Act = (a: Action) => void;
 
 function LooseStep({ s, secs, share, act, end }: { s: Session; secs: number; share: number; act: Act; end: () => void }) {
   const part = s.phase as 'warm' | 'stretch', plan = LOOSE[part][s.mode], m = plan.moves[s.step], half = secs <= plan.seconds / 2;
-  const chimed = useRef(-1);
+  const chimed = useRef(-1), [how, setHow] = useState(false);
+  useEffect(() => setHow(false), [m]);
   useEffect(() => { if (m.sides && half && secs > 0 && chimed.current !== s.step) { chimed.current = s.step; chime(); } }, [m, half, secs, s.step]);
   return (
     <main className="session">
@@ -71,7 +86,8 @@ function LooseStep({ s, secs, share, act, end }: { s: Session; secs: number; sha
       <Bar percent={(s.step / plan.moves.length) * 100} />
       <div className="fill">
         <Stage key={m.move} move={m.move} label={m.name} stage={part === 'warm' ? '#4a3b26' : '#34402f'} />
-        <div><h1>{m.name}</h1><p className="quiet">{m.cue}</p></div>
+        <div className="row name"><h1>{m.name}</h1><HowButton open={how} onClick={() => setHow(!how)} /></div>
+        {how && <div className="how"><p>{m.cue}</p></div>}
       </div>
       <div className="count"><b>{clock(secs)}</b><span className="quiet">{m.sides ? (half ? 'Second side' : 'First side') : 'Move gently'}</span></div>
       <Bar percent={share} thick />
@@ -95,17 +111,12 @@ function SetStep({ s, logs, secs, act, end }: { s: Session; logs: WorkoutLog[]; 
       <Top left={<button onClick={end}>End workout</button>} right={`Exercise ${at.i + 1} of ${moves.length}`} />
       <Bar percent={(setsDone(s) / (moves.length * setsPer(s.mode))) * 100} />
       <div className="fill">
-        <Stage move={move} label={e.name} stage={TONES[e.muscle].stage} cues={e.cues} />
+        <Stage move={move} label={e.name} stage={TONES[e.muscle].stage} />
         <div className="row name">
           <div><h1>{e.name}</h1><p className="quiet">{e.gear}</p></div>
-          <button className="icon" aria-label="How to do it" aria-expanded={how} onClick={() => setHow(!how)}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 1.9M12 16.6v.1" /></svg>
-          </button>
+          <HowButton open={how} onClick={() => setHow(!how)} />
         </div>
-        {how ? <div className="how">
-          <ol>{e.steps.map((t) => <li key={t}>{t}</li>)}</ol>
-          <p className="quiet">Avoid: {e.avoid}</p><p className="quiet">Works: {e.works}</p><p className="quiet">(Tip: {e.tip})</p>
-        </div> : <ul className="sets">
+        {how ? <How e={e} /> : <ul className="sets">
           {Array.from({ length: setsPer(s.mode) }, (_, k) => <li key={k} className={k === at.set ? '' : 'quiet'}>
             <span>Set {k + 1}</span><span className="quiet">{last?.reps[k] !== undefined ? `Last time ${last.reps[k]}` : last ? '' : 'First time'}</span><b>{s.sets[at.i][k] ?? (k === at.set ? 'Now' : 'To do')}</b>
           </li>)}

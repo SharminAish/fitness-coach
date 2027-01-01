@@ -27,6 +27,8 @@ export function Home({ now, logs, justFinished, onStart }: Props) {
   const key = circuit ? 'circuit' : day.key ?? (borrowed ? queue(logs)[0] : undefined), log = borrowed ? undefined : day.log;
   const canStart = !!key && !log; // any day's workout can be started today
   const moves = log ? log.sets.map((x) => x.move) : key ? movesFor(key, mode) : [], shown = picked && moves.includes(picked) ? picked : moves[0];
+  // The week above already shows which day this is, so only say what it can't.
+  const note = circuit ? `Optional, about ${minutes + 5} min` : log ? 'Done' : borrowed ? '' : day.movedFrom ? `Moved from ${day.movedFrom}` : day.skipped ? 'Skipped' : '';
   const pick = (m: Mode) => { setMode(m); saveMode(m); };
 
   return (
@@ -51,7 +53,7 @@ export function Home({ now, logs, justFinished, onStart }: Props) {
           <Figure key={shown} move={shown} label={`Figure doing: ${LIBRARY[shown].name}`} /><p>{LIBRARY[shown].name}</p>
         </div></div>}
         <div>
-          <p className="quiet">{circuit ? `Optional, about ${minutes + 5} min` : borrowed ? 'Doing it today' : day.today ? 'Today' : day.long}{log ? ', done' : !borrowed && day.movedFrom ? `, moved from ${day.movedFrom}` : !borrowed && day.skipped ? ', skipped' : ''}</p>
+          {note && <p className="quiet">{note}</p>}
           <h1>{key ? DAYS[key].title : 'Rest day'}</h1>
           {key ? <p className="chips">{musclesOf(moves).map((m) => <span key={m}><Dot muscle={m} />{m}</span>)}</p>
             : <p className="quiet">{sel === 2 || sel === 4 ? 'No weights. Easy cardio will go here later.' : 'Nothing planned.'}</p>}

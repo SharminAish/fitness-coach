@@ -4,14 +4,14 @@ import type { WorkoutLog } from './plan';
 import { chime } from './device';
 import type { Session } from './session';
 import { describe, isFull, lastLike, MOVES, repsText } from './amrap';
-import { Bar, clock, FEELS, SaveFailed, Stage, Top, type Act } from './Workout';
+import { Bar, clock, FEELS, How, HowButton, SaveFailed, Stage, Top, type Act } from './Workout';
 
 type Running = NonNullable<Session['amrap']>;
 const Dot = ({ i }: { i: number }) => <i className="dot" style={{ background: TONES[LIBRARY[MOVES[i]].muscle].tone }} />;
 
 /** The clock, the circuit counter and the list of moves on one screen, so nothing needs a tap in the middle of a circuit. */
 export function Amrap({ s, a, now, secs, share, act, end }: { s: Session; a: Running; now: number; secs: number; share: number; act: Act; end: () => void }) {
-  const [shown, setShown] = useState(0), e = LIBRARY[MOVES[shown]];
+  const [shown, setShown] = useState(0), [how, setHow] = useState(false), e = LIBRARY[MOVES[shown]];
   const running = s.endAt !== null, fresh = !running && s.left === s.total, over = !running && !s.left;
   const rest = running && a.breakEnd !== null ? Math.max(0, Math.ceil((a.breakEnd - now) / 1000)) : 0;
   const was = useRef(rest);
@@ -25,15 +25,16 @@ export function Amrap({ s, a, now, secs, share, act, end }: { s: Session; a: Run
       </div>
       <Bar percent={share} thick />
       <div className="fill">
-        <Stage key={MOVES[shown]} move={MOVES[shown]} label={e.name} stage={TONES[e.muscle].stage} cues={e.cues} />
-        <ul className="list moves">{MOVES.map((m, i) => <li key={m}><button aria-pressed={i === shown} onClick={() => setShown(i)}><Dot i={i} /><span>{LIBRARY[m].name}</span><span className="quiet">{repsText(i, a.level)}</span></button></li>)}</ul>
+        <Stage key={MOVES[shown]} move={MOVES[shown]} label={e.name} stage={TONES[e.muscle].stage} />
+        {how && <How e={e} />}
+        <ul className="list moves">{MOVES.map((m, i) => <li key={m}><button aria-pressed={i === shown} onClick={() => { setShown(i); setHow(false); }}><Dot i={i} /><span>{LIBRARY[m].name}</span><span className="quiet">{repsText(i, a.level)}</span></button>{i === shown && <HowButton open={how} onClick={() => setHow(!how)} />}</li>)}</ul>
       </div>
       {fresh && <p className="quiet">Do the list from top to bottom, then tap Circuit done. No need to rush.</p>}
       {over && <p className="quiet">Partway through a circuit? Finish it at your own pace, or stop here.</p>}
       {over ? <button className="primary tall" onClick={() => act({ type: 'round' })}>I finished it</button>
         : !running ? <button className="primary tall" onClick={() => act({ type: 'pause' })}>{fresh ? 'Start the clock' : 'Resume'}</button>
         : rest ? <button className="outline tall" onClick={() => act({ type: 'skipBreak' })}>Break, {rest} s. Tap to start circuit {a.rounds + 1}</button>
-          : <button className="primary tall" onClick={() => { act({ type: 'round' }); setShown(0); }}>Circuit done</button>}
+          : <button className="primary tall" onClick={() => { act({ type: 'round' }); setShown(0); setHow(false); }}>Circuit done</button>}
       {!fresh && <div className="row center">
         {over && <button className="text" onClick={() => act({ type: 'next' })}>Stop here</button>}
         {running && <button className="text" onClick={() => act({ type: 'pause' })}>Pause</button>}
