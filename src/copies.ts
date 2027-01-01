@@ -4,12 +4,14 @@ import type { Choice, Score } from './amrap';
 import { inOrder, isRun, type Run } from './runs';
 
 // A backup is one plain text file with every saved workout and run, and the few choices the app remembers.
-export interface Settings { mode?: 'full' | 'short'; minutes?: 10 | 15; circuit?: Choice }
+export interface Settings { mode?: 'full' | 'short'; minutes?: 10 | 15; circuit?: Choice; name?: string }
 export interface Backup { savedAt: number; logs: WorkoutLog[]; runs: Run[]; settings: Settings; unreadable: number }
 /** What the last copy held, so the app can tell what is in no copy yet. Copies made before the run log have no runs. */
 export interface LastCopy { at: number; ids: number[]; runs?: number[] }
 // This label stays as it is even though the app is called Workout: changing it would make the app refuse every earlier backup.
 const APP = 'fitness-coach', VERSION = 1;
+/** A first name as typed, or nothing if there isn't one. */
+export const asName = (v: unknown): string | undefined => (typeof v === 'string' && v.trim().slice(0, 20).trim()) || undefined;
 export const WEEK = 7 * 24 * 3_600_000;
 
 /** Two saved workouts never end in the same millisecond, so the finish time names a workout. */
@@ -34,7 +36,7 @@ export function readFile(text: string): Backup | string {
   if (v.version !== VERSION) return 'That backup is from a newer version of the app. Close the app, open it again twice, then retry.';
   const s = v.settings ?? {}, logs = v.logs.filter(isLog), all = Array.isArray(v.runs) ? v.runs : [], runs = all.filter(isRun);
   return { savedAt: v.savedAt, logs, runs, unreadable: v.logs.length - logs.length + all.length - runs.length, settings: {
-    mode: s.mode === 'full' || s.mode === 'short' ? s.mode : undefined, minutes: s.minutes === 10 || s.minutes === 15 ? s.minutes : undefined, circuit: isChoice(s.circuit) ? s.circuit : undefined } };
+    mode: s.mode === 'full' || s.mode === 'short' ? s.mode : undefined, minutes: s.minutes === 10 || s.minutes === 15 ? s.minutes : undefined, circuit: isChoice(s.circuit) ? s.circuit : undefined, name: asName(s.name) } };
 }
 
 /** Adds the workouts that are missing. Whatever is already on the phone stays exactly as it is. */

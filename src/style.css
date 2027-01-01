@@ -21,6 +21,10 @@ ol, ul { list-style: none; }
 @media (display-mode: standalone) { .screen { padding-top: min(38px, calc(env(safe-area-inset-top) + 26px)); } .app .session { padding-top: min(28px, calc(env(safe-area-inset-top) + 16px)); } }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .quiet { color: var(--quiet); } .today-line { font-size: 16px; margin-bottom: -7px; } .small { font-size: 13px; }
+/* The name line starts where the date used to, which is as high as text can go without being blurred. */
+.greet { display: block; height: 24px; font-size: 20px; line-height: 24px; text-align: left; white-space: nowrap; } .greet span { color: var(--accent); font-size: 16px; }
+.greet input { width: 170px; height: 24px; border: 0; border-bottom: 1px solid var(--accent); border-radius: 0; outline: none; background: none; color: inherit; font: inherit; }
+button.greet { position: relative; } button.greet::after { content: ''; position: absolute; inset: -4px 0 -22px; } /* a fingertip-sized target */
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 0 -6px; }
 .week button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; border-radius: 16px; font-size: 13px; color: var(--quiet); }
 .week [aria-pressed='true'] { background: var(--surface); color: var(--ink); }
@@ -43,6 +47,7 @@ p + h1 { margin-top: 2px; }
 .outline { height: 48px; border-radius: 14px; border: 1px solid var(--edge); }
 .list li { border-bottom: 1px solid var(--line); } .list li > * { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; text-align: left; } .list span:nth-child(2) { flex: 1; }
 .list [aria-pressed='true'] span:nth-child(2) { color: var(--accent); }
+.moveset { margin: -6px 0 -12px; } .moveset .list { margin-bottom: 12px; }
 .fold { width: 100%; min-height: 44px; text-align: left; } .fold span { display: flex; align-items: center; gap: 8px; }
 .fold svg { transition: transform .2s; } .fold[aria-expanded='true'] svg { transform: rotate(180deg); }
 .bars { display: flex; flex-direction: column; gap: 14px; padding: 8px 0 4px; }
@@ -112,7 +117,7 @@ nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke
 .slim { padding: 4px 20px; gap: 0; } .inside { display: flex; flex-direction: column; gap: 14px; padding: 6px 0 14px; } .scores.inside { gap: 0; } .facts span:first-child { flex: 1; } .list.facts span:nth-child(2) { flex: none; }
 .nudge { background: var(--surface); border-radius: 18px; padding: 8px 6px 8px 16px; display: flex; align-items: center; gap: 6px; min-height: 60px; } .nudge span { flex: 1; } .go { height: 44px; padding: 0 14px; border-radius: 12px; background: var(--sand); color: var(--bg); font-weight: 700; }
 /* A run is a dot under the date, inside the circle. */
-.cal b { position: relative; width: 36px; height: 36px; } .cal .ran b { padding-bottom: 7px; } .cal b i { position: absolute; left: 50%; bottom: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--ink); }
+.cal b { width: 36px; height: 36px; } .cal b, .week b { position: relative; } .cal .ran b, .week .ran b { padding-bottom: 7px; } .cal b i, .week b i { position: absolute; left: 50%; bottom: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--ink); }
 .dot.ran { width: 7px; height: 7px; margin: 0 .5px; background: var(--ink); }
 .detail .edit { min-height: 44px; margin: -6px 0 -8px -18px; color: var(--accent); } .count-edit { display: flex; align-items: center; justify-content: center; gap: 18px; color: var(--ink); padding: 4px 0; } .count-edit button { width: 44px; height: 44px; border-radius: 50%; background: var(--raised); font-size: 20px; } .count-edit button:disabled { opacity: .35; } .count-edit span { min-width: 76px; text-align: center; } .detail .primary, .detail .outline { height: 48px; } .detail .outline { color: var(--ink); }
 

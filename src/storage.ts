@@ -2,7 +2,7 @@ import { DAYS } from './library';
 import { movesFor, type Mode, type WorkoutLog } from './plan';
 import type { Choice, Minutes } from './amrap';
 import type { Session } from './session';
-import type { LastCopy, Settings } from './copies';
+import { asName, type LastCopy, type Settings } from './copies';
 import { isRun, type Draft, type Run } from './runs';
 
 // Everything stays on this device. Storage can be blocked or damaged, so every read has a safe fallback.
@@ -40,13 +40,17 @@ export function loadCopy(): LastCopy | null {
 export const saveCopy = (c: LastCopy) => write('coach.copy', c);
 export const loadDismissed = (): number => Number(read('coach.copyLater')) || 0;
 export const saveDismissed = (t: number) => write('coach.copyLater', t);
+/** The name in Home's greeting. Typed on the phone and never part of the app itself, because the code is public. */
+export const loadName = () => asName(read('coach.name'));
+export const saveName = (name?: string) => write('coach.name', name ?? null);
 /** Only the choices that were really made. */
-export const loadSettings = (): Settings => ({ mode: read('coach.mode') ?? undefined, minutes: read('coach.minutes') ?? undefined, circuit: read('coach.circuit') ?? undefined });
+export const loadSettings = (): Settings => ({ mode: read('coach.mode') ?? undefined, minutes: read('coach.minutes') ?? undefined, circuit: read('coach.circuit') ?? undefined, name: loadName() });
 export function addSettings(s: Settings) {
   const mine = loadSettings();
   if (s.mode && !mine.mode) saveMode(s.mode);
   if (s.minutes && !mine.minutes) saveMinutes(s.minutes);
   if (s.circuit && !mine.circuit) saveChoice(s.circuit);
+  if (s.name && !mine.name) saveName(s.name);
 }
 
 export function loadRuns(): Run[] { const v = read('coach.runs'); return Array.isArray(v) ? v.filter(isRun) : []; }

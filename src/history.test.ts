@@ -36,6 +36,10 @@ it('compares best sets whatever the number of sets, without circuits', () => {
 describe('backup', () => {
   const T = at(10).getTime(), logs = [log(at(1), 'fri', [8], 'short'), log(at(4), 'mon'), log(at(5), 'circuit')], settings = { mode: 'short' as const, minutes: 15 as const, circuit: { level: 1, since: 5 } };
   it('still reads backups made when the app was called Fitness coach', () => expect(readFile(JSON.stringify({ app: 'fitness-coach', version: 1, savedAt: T, settings, logs, runs: [] }))).toMatchObject({ logs, unreadable: 0 }));
+  it('carries the name, and older backups without one still work', () => {
+    const name = (s: object) => { const r = readFile(toFile(logs, [], s, T)); return typeof r === 'string' ? r : r.settings.name; };
+    expect(name({ name: '  Sam ' })).toBe('Sam'); expect(name({})).toBeUndefined(); expect(name({ name: 7 })).toBeUndefined(); expect(name({ name: '   ' })).toBeUndefined();
+  });
   it('comes back exactly as it was saved', () => expect(readFile(toFile(logs, [], settings, T))).toEqual({ savedAt: T, logs, runs: [], settings, unreadable: 0 }));
   it('turns down other files', () => {
     for (const t of ['', 'hello', '[]', 'null', '{"logs":[]}', toFile(logs, [], {}, T).replace('"version": 1', '"version": 2')]) expect(typeof readFile(t), t).toBe('string');
