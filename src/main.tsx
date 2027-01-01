@@ -8,14 +8,9 @@ import { giveFile, unlockSound } from './device';
 import { copyOf, merge, mergeRuns, toFile, type Backup } from './copies';
 import type { Run } from './runs';
 import { addSettings, loadChoice, loadCopy, loadLogs, loadRuns, loadSession, loadSettings, saveCopy, saveLogs, saveRuns, saveSession } from './storage';
+import { Tabs, type Tab } from './Tabs';
 import { keepUpdated } from './update';
 import './style.css';
-
-const ICONS = {
-  home: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z',
-  history: 'M4.2 8.2A8.5 8.5 0 1 1 3.5 12M3.8 3.8v4.6h4.6M12 7.5V12l3 2'
-};
-type Tab = keyof typeof ICONS;
 
 function App() {
   const [tab, setTab] = useState<Tab>('home');
@@ -56,13 +51,7 @@ function App() {
   return (
     <div className="app">
       {tab === 'home' ? <Home now={now} logs={logs} runs={runs} onRuns={keepRuns} justFinished={justFinished} copy={copy} onBackUp={backUp} onStart={(key, mode, minutes) => { unlockSound(); setJustFinished(false); keep(begin(key, mode, logs, Date.now(), minutes, loadChoice().level)); }} /> : <History now={now} logs={logs} onLogs={(next) => { const ok = saveLogs(next); if (ok) setLogs(next); return ok; }} runs={runs} copy={copy} onBackUp={backUp} onRestore={restore} />}
-      <nav aria-label="Main">
-        {(Object.keys(ICONS) as Tab[]).map((t) => (
-          <button key={t} aria-label={t === 'home' ? 'Home' : 'History'} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={ICONS[t]} /></svg>
-          </button>
-        ))}
-      </nav>
+      <Tabs tab={tab} onPick={setTab} />
     </div>
   );
 }
