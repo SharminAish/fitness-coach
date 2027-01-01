@@ -15,8 +15,11 @@ export function usePageSlide(index: number) {
   const leave = () => {
     const el = page();
     if (!el || stillness()) return;
+    // A cloned canvas comes out blank, so what was drawn on it is copied too.
+    const copy = el.cloneNode(true) as HTMLElement, drawn = el.querySelectorAll('canvas');
+    copy.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d')?.drawImage(drawn[i], 0, 0));
     // Not 0 when the other tab is tapped halfway through a slide. Everything then turns around from where it is.
-    left.current = { copy: el.cloneNode(true) as HTMLElement, scroll: el.scrollTop, at: new DOMMatrix(getComputedStyle(el).transform).e, index };
+    left.current = { copy, scroll: el.scrollTop, at: new DOMMatrix(getComputedStyle(el).transform).e, index };
   };
   useLayoutEffect(() => {
     const was = left.current, el = page();
