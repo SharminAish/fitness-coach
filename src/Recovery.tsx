@@ -40,7 +40,7 @@ function Figure({ heat, picked, onPick }: { heat: number[]; picked: Muscle | nul
   const tap = useRef<(m: Muscle | null) => void>(() => {});
   tap.current = (m) => onPick(m === picked ? null : m);
   useEffect(() => {
-    const b = figure.current = body(host.current!, (m) => tap.current(m));
+    const b = figure.current = body(host.current!, (m) => tap.current(m), () => setWorks(false));
     setWorks(!!b);
     return () => { b?.remove(); figure.current = null; };
   }, []);

@@ -106,52 +106,61 @@ float map(vec3 p){
 vec3 cam(vec2 f){return vec3((f-.5*res)/res.y*1.93+vec2(0.,.905),.5);}
 mat2 R(){float c=cos(yaw),s=sin(yaw);return mat2(c,s,-s,c);}
 vec3 pal(float m){for(int i=0;i<7;i++)if(abs(float(i)-m)<.5)return col[i];return col[7];}
+// The phone copies the whole body shape into the program wherever map() is used, so it is used in only two places. More made the first opening slow.
 vec4 shot(vec2 f){
-  float px=1.93/res.y;vec3 o=cam(f);mat2 r=R();float t=0.,near=9.,d;
+  vec3 o=cam(f);mat2 r=R();float t=0.,d=9.;
   if(abs(o.x)>.46)return vec4(0.);
-  for(int i=0;i<72;i++){vec3 p=vec3(o.xy,o.z-t);p.xz=r*p.xz;d=map(p);near=min(near,d);if(d<.0008||t>1.)break;t+=d*.92;}
+  for(int i=0;i<72;i++){vec3 p=vec3(o.xy,o.z-t);p.xz=r*p.xz;d=map(p);if(d<.0008||t>1.)break;t+=d*.92;}
   if(d>=.004)return vec4(0.);
-  vec3 p=vec3(o.xy,o.z-t);p.xz=r*p.xz;
-  float m;if(pick>.5){map(p);m=id;return vec4((m+1.)/255.,0.,0.,1.);}
-  vec2 e=vec2(.0015,-.0015);
-  vec3 n=normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));
-  n.xz=n.xz*r; // back to the viewer's side, so the light stays put while he turns
-  map(p);m=id;
+  vec3 p=vec3(o.xy,o.z-t),n=vec3(0.),e=vec3(0.);p.xz=r*p.xz;
+  // four looks around the spot give its slope; the fifth, at the spot itself, tells which muscle it is
+  for(int i=0;i<5;i++){
+    e=i==0?vec3(1.,-1.,-1.):i==1?vec3(-1.,-1.,1.):i==2?vec3(-1.,1.,-1.):i==3?vec3(1.):vec3(0.);
+    n+=e*map(p+e*.0015);}
+  float m=id;
+  if(pick>.5)return vec4((m+1.)/255.,0.,0.,1.);
+  n=normalize(n);n.xz=n.xz*r; // back to the viewer's side, so the light stays put while he turns
   vec3 c=pal(m)*(.80+.23*ss(-.45,.95,dot(n,normalize(vec3(-.35,.55,.75)))));
   if(sel>=0.&&abs(sel-m)>.5)c=mix(c,vec3(.114,.082,.071),.5);
   return vec4(c,1.);}
 void main(){
-  if(pick>.5){gl_FragColor=shot(at);return;}
-  if(fine<.5){gl_FragColor=shot(gl_FragCoord.xy);return;}
-  vec4 c=shot(gl_FragCoord.xy+vec2(-.25,-.25))+shot(gl_FragCoord.xy+vec2(.25,.25));
-  gl_FragColor=c*.5;}`;
+  vec4 c=vec4(0.);float passes=fine>.5&&pick<.5?2.:1.;
+  for(int i=0;i<2;i++){
+    if(float(i)>=passes)break;
+    c+=shot(pick>.5?at:gl_FragCoord.xy+(passes>1.5?float(i)*.5-.25:0.));}
+  gl_FragColor=c/passes;}`;
 
 export interface Body { set(colors: Rgb[], selected: number): void; face(side: 'front' | 'back'): void; remove(): void; angle(): number }
 const TURN = 0.0115; // how far he turns for each point the finger moves
 const BACK_TO_FRONT = 3000;
 
-/** Puts the figure into an element. Returns null if this phone can't draw it. Tapping reports a group, or null beside him. */
-export function body(host: HTMLElement, onTap: (muscle: Muscle | null) => void): Body | null {
+/** Puts the figure into an element. Returns null, or calls onFail a moment later, if this phone can't draw it. Tapping reports a group, or null beside him. */
+export function body(host: HTMLElement, onTap: (muscle: Muscle | null) => void, onFail: () => void): Body | null {
   const canvas = document.createElement('canvas'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Keeping the last picture lets the page slide copy it.
   const gl = canvas.getContext('webgl', { alpha: true, antialias: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
   if (!gl) return null;
   let at: Record<string, WebGLUniformLocation | null> = {};
-  const setUp = () => {
-    const p = gl.createProgram()!;
+  let ok = false, waiting = 0;
+  /** Gets the drawing program ready in the background where the phone allows it, so opening the section doesn't freeze the page. */
+  const setUp = (then: () => void) => {
+    const p = gl.createProgram()!, parallel = gl.getExtension('KHR_parallel_shader_compile');
     for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) { const s = gl.createShader(type)!; gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(p, s); }
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false;
-    gl.useProgram(p);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const a = gl.getAttribLocation(p, 'a');
-    gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    at = Object.fromEntries(['res', 'yaw', 'pick', 'sel', 'col', 'at', 'fine'].map((n) => [n, gl.getUniformLocation(p, n)]));
-    return true;
+    const finish = () => {
+      if (gl.isContextLost()) return;
+      if (parallel && !gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR)) { waiting = requestAnimationFrame(finish); return; }
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return onFail();
+      gl.useProgram(p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(p, 'a');
+      gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      at = Object.fromEntries(['res', 'yaw', 'pick', 'sel', 'col', 'at', 'fine'].map((n) => [n, gl.getUniformLocation(p, n)]));
+      ok = true; then();
+    };
+    waiting = requestAnimationFrame(finish);
   };
-  let ok = setUp();
-  if (!ok) return null;
 
   let yaw = 0, colors: Rgb[] = GROUPS.map(() => rgb(WHITE)), selected = -1;
   // While he moves, edges get one pass instead of two, and a slow phone also gets a smaller picture. Once he stops he is drawn in full.
@@ -232,19 +241,20 @@ export function body(host: HTMLElement, onTap: (muscle: Muscle | null) => void):
   canvas.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); turnTo(yaw + (by * Math.PI) / 4, 200); } });
   // iPhones may take the graphics chip away from an app in the background and give it back later.
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ok = false; still(); });
-  canvas.addEventListener('webglcontextrestored', () => { ok = setUp(); paint(); });
+  canvas.addEventListener('webglcontextrestored', () => setUp(paint));
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', 'Figure showing muscle recovery. The left and right arrow keys turn it.');
   host.append(canvas);
   const watch = new ResizeObserver(() => { resize(moving ? quality : 1); paint(); });
   watch.observe(canvas);
+  setUp(paint);
 
   let drawn = '';
   return {
     set(next, sel) { const key = JSON.stringify([next, sel]); if (key === drawn) return; drawn = key; colors = next; selected = sel; paint(); if (sel < 0) settle(); },
     face(side) { const front = Math.cos(yaw); if (side === 'back' ? front > -0.3 : front < 0.3) turnTo(side === 'back' ? Math.PI - 0.35 : 0.35); },
     angle: () => yaw,
-    remove() { clearTimeout(rest); cancelAnimationFrame(frame); watch.disconnect(); ok = false; gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); }
+    remove() { clearTimeout(rest); cancelAnimationFrame(frame); cancelAnimationFrame(waiting); watch.disconnect(); ok = false; gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); }
   };
 }
