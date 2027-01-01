@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Stage } from './Figure';
 import { LIBRARY, TONES } from './library';
 import type { WorkoutLog } from './plan';
 import { chime } from './device';
 import type { Session } from './session';
 import { describe, isFull, lastLike, MOVES, repsText } from './amrap';
-import { Bar, clock, FEELS, How, HowButton, SaveFailed, Stage, Top, type Act } from './Workout';
+import { Bar, clock, FEELS, How, HowButton, SaveFailed, Top, type Act } from './Workout';
 
 type Running = NonNullable<Session['amrap']>;
 const Dot = ({ i }: { i: number }) => <i className="dot" style={{ background: TONES[LIBRARY[MOVES[i]].muscle].tone }} />;
@@ -25,7 +26,7 @@ export function Amrap({ s, a, now, secs, share, act, end }: { s: Session; a: Run
       </div>
       <Bar percent={share} thick />
       <div className="fill">
-        <Stage key={MOVES[shown]} move={MOVES[shown]} label={e.name} stage={TONES[e.muscle].stage} />
+        <Stage big key={MOVES[shown]} move={MOVES[shown]} label={e.name} stage={TONES[e.muscle].stage} />
         {how && <How e={e} />}
         <ul className="list moves">{MOVES.map((m, i) => <li key={m}><button aria-pressed={i === shown} onClick={() => { setShown(i); setHow(false); }}><Dot i={i} /><span>{LIBRARY[m].name}</span><span className="quiet">{repsText(i, a.level)}</span></button>{i === shown && <HowButton open={how} onClick={() => setHow(!how)} />}</li>)}</ul>
       </div>

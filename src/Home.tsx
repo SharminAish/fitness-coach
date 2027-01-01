@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Figure } from './Figure';
+import { Stage } from './Figure';
 import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
 import type { MoveName } from './motion';
 import { dose, movesFor, musclesOf, queue, target, trainedYesterday, week, type Mode, type WorkoutLog } from './plan';
@@ -48,10 +48,8 @@ export function Home({ now, logs, justFinished, onStart }: Props) {
         ))}
       </div>
       <section className="card">
-        {shown && <div className="pin"><div className="stage" style={{ backgroundColor: TONES[LIBRARY[shown].muscle].stage }}>
-          {/* The key restarts the loop from the first position when the exercise changes. */}
-          <Figure key={shown} move={shown} label={`Figure doing: ${LIBRARY[shown].name}`} /><p>{LIBRARY[shown].name}</p>
-        </div></div>}
+        {/* The key starts the figure afresh when the exercise changes. */}
+        {shown && <div className="pin"><Stage key={shown} move={shown} label={LIBRARY[shown].name} stage={TONES[LIBRARY[shown].muscle].stage} /></div>}
         <div>
           {note && <p className="quiet">{note}</p>}
           <h1>{key ? DAYS[key].title : 'Rest day'}</h1>

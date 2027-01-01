@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Figure, PLAYS } from './Figure';
+import { Stage } from './Figure';
 import { DAYS, LIBRARY, TONES, type Exercise } from './library';
-import { frames, type LooseMove, type MoveName } from './motion';
 import { lastSets, movesFor, setsPer, unit, type Feel, type WorkoutLog } from './plan';
 import { chime, unlockSound, useAwake } from './device';
 import { position, reduce, remaining, setsDone, started, type Action, type Session } from './session';
@@ -45,22 +44,6 @@ export function Top({ left, right }: { left: ReactNode; right: string }) {
   return <header className="row quiet top">{left}<span>{right}</span></header>;
 }
 
-/** The big drawing. The figure does the exercise twice and stops; a tap anywhere on it plays it again. */
-export function Stage({ move, label, stage }: { move: MoveName | LooseMove; label: string; stage: string }) {
-  const [run, setRun] = useState(0), [done, setDone] = useState(false);
-  useEffect(() => {
-    setDone(false);
-    const id = setTimeout(() => setDone(true), parseFloat(frames(move).dur) * PLAYS * 1000);
-    return () => clearTimeout(id);
-  }, [move, run]);
-  return (
-    <button className="stage big" style={{ backgroundColor: stage }} onClick={() => setRun(run + 1)} aria-label={`Show ${label} again`}>
-      <Figure move={move} label={`Figure doing: ${label}`} run={run} />
-      {done && <svg className="replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" /></svg>}
-    </button>
-  );
-}
-
 export const HowButton = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
   <button className="icon" aria-label="How to do it" aria-expanded={open} onClick={onClick}>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 1.9M12 16.6v.1" /></svg>
@@ -85,7 +68,7 @@ function LooseStep({ s, secs, share, act, end }: { s: Session; secs: number; sha
       <Top left={<button onClick={end}>End workout</button>} right={`${part === 'warm' ? 'Warm-up' : 'Stretch'} ${s.step + 1} of ${plan.moves.length}`} />
       <Bar percent={(s.step / plan.moves.length) * 100} />
       <div className="fill">
-        <Stage key={m.move} move={m.move} label={m.name} stage={part === 'warm' ? '#4a3b26' : '#34402f'} />
+        <Stage big key={m.move} move={m.move} label={m.name} stage={part === 'warm' ? '#4a3b26' : '#34402f'} />
         <div className="row name"><h1>{m.name}</h1><HowButton open={how} onClick={() => setHow(!how)} /></div>
         {how && <div className="how"><p>{m.cue}</p></div>}
       </div>
@@ -111,7 +94,7 @@ function SetStep({ s, logs, secs, act, end }: { s: Session; logs: WorkoutLog[]; 
       <Top left={<button onClick={end}>End workout</button>} right={`Exercise ${at.i + 1} of ${moves.length}`} />
       <Bar percent={(setsDone(s) / (moves.length * setsPer(s.mode))) * 100} />
       <div className="fill">
-        <Stage move={move} label={e.name} stage={TONES[e.muscle].stage} />
+        <Stage big move={move} label={e.name} stage={TONES[e.muscle].stage} />
         <div className="row name">
           <div><h1>{e.name}</h1><p className="quiet">{e.gear}</p></div>
           <HowButton open={how} onClick={() => setHow(!how)} />

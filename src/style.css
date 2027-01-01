@@ -30,9 +30,9 @@ p + h1 { margin-top: 2px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px 14px; color: #d3c6aa; } h1 + .chips { margin-top: 10px; } .chips span { display: flex; align-items: center; gap: 6px; }
 .card { background: var(--surface); border-radius: 24px; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 .pin { position: sticky; top: -12px; z-index: 1; margin: -16px -20px 0; padding: 16px 20px 4px; background: var(--surface); border-radius: 24px 24px 0 0; }
-.stage p { text-align: center; color: #d8ccb6; font-size: 13px; padding: 5px 0; }
+.caption { display: block; text-align: center; color: #d8ccb6; font-size: 13px; padding: 5px 0; }
 /* A soft disc behind the figure and a darker band as the floor. */
-.stage { border-radius: 16px; padding: 8px 0 4px; background-image: radial-gradient(circle at 50% 42%, rgba(255, 238, 210, .085) 0 48px, transparent 48.7px), linear-gradient(to top, rgba(0, 0, 0, .2) 31px, transparent 31px); } .figure { display: block; width: 100%; height: 112px; }
+.stage { position: relative; display: block; width: 100%; border-radius: 16px; padding: 8px 0 4px; background-image: radial-gradient(circle at 50% 42%, rgba(255, 238, 210, .085) 0 48px, transparent 48.7px), linear-gradient(to top, rgba(0, 0, 0, .2) 31px, transparent 31px); } .figure { display: block; width: 100%; height: 112px; }
 .switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--bg); border-radius: 14px; }
 .switch button { height: 44px; border-radius: 11px; } .switch [aria-pressed='true'] { background: var(--raised); }
 .primary { height: 52px; border-radius: 16px; background: var(--sand); color: var(--bg); font-size: 16px; font-weight: 700; }
@@ -55,10 +55,10 @@ nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke
 .fill { flex: 1 1 0 !important; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; }
 .fill > * { flex: none; }
 .meter { height: 4px; border-radius: 4px; background: var(--line); } .meter.thick { height: 8px; width: 100%; } .meter i { display: block; height: 100%; border-radius: 4px; background: var(--clay); }
-.stage.big { position: relative; display: block; width: 100%; padding: 12px 0 14px; border-radius: 18px; color: #d8ccb6;
+.stage.big { padding: 12px 0 14px; border-radius: 18px;
   background-image: radial-gradient(circle at 50% 49%, rgba(255, 238, 210, .085) 0 63px, transparent 63.7px), linear-gradient(to top, rgba(0, 0, 0, .2) 24px, transparent 24px); }
 .big .figure { height: 150px; }
-.replay { position: absolute; right: 12px; top: 12px; width: 18px; height: 18px; } .replay, .icon svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.replay { color: #d8ccb6; position: absolute; right: 12px; top: 12px; width: 18px; height: 18px; } .replay, .icon svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .replay { display: none; } }
 .name { align-items: flex-start; } h1 + .icon { margin-top: -6px; } .icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; color: var(--quiet); } .icon[aria-expanded='true'] { color: var(--olive); }
 .session h1 { font-size: 24px; }
