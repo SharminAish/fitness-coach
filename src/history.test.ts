@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { month, progress } from './calendar';
+import { copyOf, merge, notCopied, readFile, remind, toFile, WEEK } from './copies';
+import type { DayKey } from './library';
+import type { WorkoutLog } from './plan';
+
+const at = (d: number, h = 18, m = 0) => new Date(2027, m, d, h);
+const log = (d: Date, key: DayKey, reps: number[] = [10, 10], mode: 'full' | 'short' = 'full'): WorkoutLog => ({ startedAt: d.getTime() - 6e5, finishedAt: d.getTime(), key, mode, feel: 'right', muscles: ['Legs'],
+  sets: [{ move: key === 'wed' ? 'plank' : 'squat', reps, target: 10 }], ...(key === 'circuit' && { amrap: { minutes: 10 as const, seconds: 600, rounds: 3, level: 0 } }) });
+const jan = (logs: WorkoutLog[], now: Date) => month(2027, 0, logs, now), missed = (m: ReturnType<typeof jan>) => m.cells.filter((c) => c.missed).map((c) => c.date);
+
+describe('calendar', () => {
+  const start = [log(at(1), 'fri')];
+  it('lays out the month', () => { const m = jan([], at(1)); expect([m.blanks, m.cells.length, m.cells[0].today, m.cells[0].later, m.cells[1].later, m.planned]).toEqual([5, 31, true, false, true, 0]); });
+  it('counts only days that are settled, and none before the first workout', () => {
+    const m = jan(start, at(4)); expect([m.done, m.planned, missed(m)]).toEqual([1, 1, []]);
+    expect(missed(jan(start, at(5)))).toEqual([]); // Monday can still be done on Tuesday
+    expect(missed(jan(start, at(6)))).toEqual([4]);
+    expect(month(2026, 11, start, at(6)).planned).toBe(0);
+  });
+  it('misses a Friday only after Saturday', () => { const l = [...start, log(at(4), 'mon'), log(at(6), 'wed')]; expect(missed(jan(l, at(9)))).toEqual([]); expect(missed(jan(l, at(10)))).toEqual([8]); });
+  it('counts a late workout once, and keeps circuits and repeats as extras', () => {
+    const l = [...start, log(at(5), 'mon'), log(at(6), 'wed'), log(at(7), 'circuit'), log(at(8), 'fri'), log(at(9), 'fri')], m = jan(l, at(11));
+    expect([m.done, m.planned, m.extra, m.circuits, missed(m)]).toEqual([4, 4, 2, 1, []]);
+  });
+  it('lets a circuit stand in for a missed workout', () => { const m = jan([...start, log(at(4), 'circuit')], at(6)); expect([m.done, m.planned, m.extra]).toEqual([2, 2, 0]); });
+  it('handles a week split between two months', () => {
+    const l = [log(at(25), 'mon'), log(at(27), 'wed'), log(at(29), 'fri'), log(at(1, 18, 1), 'mon'), log(at(3, 18, 1), 'wed')], now = at(28, 9, 2);
+    expect(missed(month(2027, 1, l, now))).toEqual([5, 8, 10, 12, 15, 17, 19, 22, 24, 26]); expect(month(2027, 1, l, now).done).toBe(2); expect(jan(l, now).done).toBe(3);
+  });
+});
+it('compares best sets whatever the number of sets, without circuits', () => {
+  const p = progress([log(at(1), 'fri', [8], 'short'), log(at(4), 'mon', [9, 10]), log(at(5), 'circuit', [30]), log(at(6), 'wed', [20]), log(at(8), 'fri', [11, 9, 9])]);
+  expect(p.map((x) => [x.move, x.points.map((y) => y.best)])).toEqual([['squat', [8, 10, 11]]]);
+});
+describe('backup', () => {
+  const T = at(10).getTime(), logs = [log(at(1), 'fri', [8], 'short'), log(at(4), 'mon'), log(at(5), 'circuit')], settings = { mode: 'short' as const, minutes: 15 as const, circuit: { level: 1, since: 5 } };
+  it('comes back exactly as it was saved', () => expect(readFile(toFile(logs, settings, T))).toEqual({ savedAt: T, logs, settings, unreadable: 0 }));
+  it('turns down other files', () => {
+    for (const t of ['', 'hello', '[]', 'null', '{"logs":[]}', toFile(logs, {}, T).replace('"version": 1', '"version": 2')]) expect(typeof readFile(t), t).toBe('string');
+  });
+  it('leaves out damaged workouts and keeps the rest', () => {
+    const bad = [{ ...logs[0], key: 'xx' }, { ...logs[0], key: 'toString' }, { ...logs[0], sets: [{ move: 'nope', reps: [1], target: 1 }] }, { ...logs[0], finishedAt: 'x' }, null, { ...logs[2], amrap: { minutes: 3 } }];
+    const r = readFile(toFile([...bad, logs[1]] as WorkoutLog[], { mode: 'odd' } as never, T)); expect(r).toMatchObject({ logs: [logs[1]], unreadable: 6, settings: {} });
+  });
+  it('only adds what is missing, in order', () => {
+    const mine = [{ ...logs[1], feel: 'hard' as const }];
+    expect(merge(mine, logs)).toEqual([logs[0], mine[0], logs[2]]); expect(merge(logs, logs)).toEqual(logs); expect(merge([], logs)).toEqual(logs);
+  });
+  it('reminds at most weekly, and only about workouts in no copy', () => {
+    expect([remind([], null, 0, T), remind(logs, null, 0, T), remind(logs, null, T, T + WEEK - 1), remind(logs, null, T, T + WEEK)]).toEqual([false, true, false, true]);
+    const c = copyOf(logs, T); expect(remind(logs, c, 0, T + 2 * WEEK)).toBe(false);
+    const more = [...logs, log(at(11), 'mon')]; expect([notCopied(more, c).length, remind(more, c, 0, T + WEEK - 1), remind(more, c, 0, T + WEEK)]).toEqual([1, false, true]);
+    expect(notCopied(more, copyOf([more[3]], T - 1, c))).toEqual([]);
+  });
+});

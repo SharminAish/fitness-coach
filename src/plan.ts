@@ -28,14 +28,15 @@ export function queue(logs: WorkoutLog[]): DayKey[] {
 /**
  * This week, Sunday to Saturday. Each workout has its own day. If it's missed it can be done the next day,
  * then it's skipped, and the other days never move. Friday's extra day is Saturday. Sunday stays free.
+ * For a week that is over, pass its Sunday and over = true: nothing can still be done, so anything left was skipped.
  */
-export function week(now: Date, logs: WorkoutLog[]): Day[] {
-  const today = now.getDay();
-  const on = NAMES.map((_, i) => logs.filter((l) => new Date(l.finishedAt).toDateString() === addDays(now, i - today).toDateString()));
+export function week(now: Date, logs: WorkoutLog[], over = false): Day[] {
+  const today = over ? 8 : now.getDay(), sunday = addDays(now, -now.getDay());
+  const on = NAMES.map((_, i) => logs.filter((l) => new Date(l.finishedAt).toDateString() === addDays(sunday, i).toDateString()));
   const circuit = (i: number) => on[i].some((l) => l.key === 'circuit');
   const days: Day[] = NAMES.map((long, index) => {
     const log = on[index].filter((l) => l.key !== 'circuit').at(-1) ?? on[index].at(-1);
-    return { index, long, date: addDays(now, index - today).getDate(), today: index === today, log, key: log?.key,
+    return { index, long, date: addDays(sunday, index).getDate(), today: index === today, log, key: log?.key,
       also: log && log.key !== 'circuit' && circuit(index) ? DAYS.circuit.title : undefined, extra: log?.key === 'circuit' };
   });
   SLOTS.forEach((slot, n) => {
@@ -46,7 +47,7 @@ export function week(now: Date, logs: WorkoutLog[]): Day[] {
     if (instead !== undefined) { days[instead].extra = false; return; }
     if (slot >= today) { if (!days[slot].log) days[slot].key = key; return; }
     // Days before the first ever workout were not missed.
-    const started = logs.some((l) => l.finishedAt < addDays(now, slot - today).setHours(24, 0, 0, 0));
+    const started = logs.some((l) => l.finishedAt < addDays(sunday, slot).setHours(24, 0, 0, 0));
     if (slot === today - 1 && !days[today].log) Object.assign(days[today], { key, movedFrom: started ? NAMES[slot] : undefined });
     else if (started && !days[slot].log) Object.assign(days[slot], { key, skipped: true });
   });

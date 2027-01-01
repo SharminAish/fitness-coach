@@ -31,3 +31,18 @@ export function useAwake() {
     return () => { gone = true; document.removeEventListener('visibilitychange', ask); void lock?.release().catch(() => {}); };
   }, []);
 }
+/**
+ * Hands a file to the phone's share sheet, where it can be saved to iCloud Drive. Must run straight from a tap.
+ * Resolves to false if the sheet was closed without saving. Computers without a share sheet download the file.
+ */
+export async function giveFile(text: string, name: string): Promise<boolean> {
+  const files = [new File([text], `${name}.json`, { type: 'application/json' }), new File([text], `${name}.txt`, { type: 'text/plain' })];
+  const file = files.find((f) => { try { return navigator.canShare({ files: [f] }); } catch { return false; } });
+  if (file) {
+    try { await navigator.share({ files: [file] }); return true; }
+    catch (e) { if ((e as Error).name === 'AbortError') return false; throw e; }
+  }
+  const url = URL.createObjectURL(files[0]), a = Object.assign(document.createElement('a'), { href: url, download: files[0].name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return true;
+}

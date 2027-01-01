@@ -4,14 +4,16 @@ import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
 import type { MoveName } from './motion';
 import { dose, movesFor, musclesOf, queue, target, trainedYesterday, week, type Mode, type WorkoutLog } from './plan';
 import { recovery } from './recovery';
+import type { LastCopy } from './copies';
+import { Reminder } from './Backup';
 import { describe, describeLog, lastLike, MOVES, repsLabel, repsText, suggest, type Minutes } from './amrap';
 import { loadChoice, loadMinutes, loadMode, saveChoice, saveMinutes, saveMode } from './storage';
 
 const Dot = ({ muscle }: { muscle: Muscle }) => <i className="dot" style={{ background: TONES[muscle].tone }} />;
 
-interface Props { now: Date; logs: WorkoutLog[]; justFinished: boolean; onStart: (key: DayKey, mode: Mode, minutes: Minutes) => void }
+interface Props { now: Date; logs: WorkoutLog[]; justFinished: boolean; copy: LastCopy | null; onBackUp: () => Promise<boolean>; onStart: (key: DayKey, mode: Mode, minutes: Minutes) => void }
 
-export function Home({ now, logs, justFinished, onStart }: Props) {
+export function Home({ now, logs, justFinished, copy, onBackUp, onStart }: Props) {
   const today = now.getDay();
   const [mode, setMode] = useState<Mode>(loadMode);
   const [minutes, setMinutes] = useState<Minutes>(loadMinutes);
@@ -46,6 +48,7 @@ export function Home({ now, logs, justFinished, onStart }: Props) {
           </button>
         ))}
       </div>
+      <Reminder now={now} logs={logs} copy={copy} onBackUp={onBackUp} />
       <section className="card">
         {/* The key starts the figure afresh when the exercise changes. */}
         {shown && <div className="pin"><Stage key={shown} move={shown} label={LIBRARY[shown].name} stage={TONES[LIBRARY[shown].muscle].stage} /></div>}

@@ -2,6 +2,7 @@ import { DAYS } from './library';
 import { movesFor, type Mode, type WorkoutLog } from './plan';
 import type { Choice, Minutes } from './amrap';
 import type { Session } from './session';
+import type { LastCopy, Settings } from './copies';
 
 // Everything stays on this device. Storage can be blocked or damaged, so every read has a safe fallback.
 function read(key: string): any {
@@ -30,3 +31,19 @@ export function loadSession(): Session | null {
   return n && v.sets?.length === n && v.targets?.length === n && typeof v.activeAt === 'number' && typeof v.phase === 'string' && (v.key !== 'circuit' || v.amrap) ? { ...v, phase: v.phase === 'score' ? 'amrap' : v.phase } : null;
 }
 export const saveSession = (s: Session | null) => write('coach.session', s);
+
+export function loadCopy(): LastCopy | null {
+  const v = read('coach.copy');
+  return v && typeof v.at === 'number' && Array.isArray(v.ids) ? v : null;
+}
+export const saveCopy = (c: LastCopy) => write('coach.copy', c);
+export const loadDismissed = (): number => Number(read('coach.copyLater')) || 0;
+export const saveDismissed = (t: number) => write('coach.copyLater', t);
+/** Only the choices that were really made. */
+export const loadSettings = (): Settings => ({ mode: read('coach.mode') ?? undefined, minutes: read('coach.minutes') ?? undefined, circuit: read('coach.circuit') ?? undefined });
+export function addSettings(s: Settings) {
+  const mine = loadSettings();
+  if (s.mode && !mine.mode) saveMode(s.mode);
+  if (s.minutes && !mine.minutes) saveMinutes(s.minutes);
+  if (s.circuit && !mine.circuit) saveChoice(s.circuit);
+}

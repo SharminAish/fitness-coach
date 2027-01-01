@@ -4,8 +4,9 @@ import { Home } from './Home';
 import { History } from './History';
 import { Workout } from './Workout';
 import { begin, reopen, toLog, type Session } from './session';
-import { unlockSound } from './device';
-import { loadChoice, loadLogs, loadSession, saveLogs, saveSession } from './storage';
+import { giveFile, unlockSound } from './device';
+import { copyOf, merge, toFile, type Backup } from './copies';
+import { addSettings, loadChoice, loadCopy, loadLogs, loadSession, loadSettings, saveCopy, saveLogs, saveSession } from './storage';
 import './style.css';
 
 const ICONS = {
@@ -26,6 +27,20 @@ function App() {
     if (!saveLogs(next)) return setSaveFailed(true);
     setLogs(next); setNow(new Date()); setSaveFailed(false); setJustFinished(true); setTab('home'); keep(null);
   };
+  const [copy, setCopy] = useState(loadCopy);
+  const keepCopy = (held: typeof logs, at: number) => { const c = copyOf(held, at, copy); saveCopy(c); setCopy(c); };
+  const backUp = async () => {
+    const t = Date.now(), d = new Date(t), name = `fitness-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const saved = await giveFile(toFile(logs, loadSettings(), t), name);
+    if (saved) keepCopy(logs, t);
+    return saved;
+  };
+  const restore = (b: Backup) => {
+    const all = merge(logs, b.logs);
+    if (!saveLogs(all)) return false;
+    addSettings(b.settings); setLogs(all); keepCopy(b.logs, b.savedAt);
+    return true;
+  };
   useEffect(() => {
     // Keeps the date right when the app is reopened or left open past midnight.
     const tick = () => setNow(new Date());
@@ -36,7 +51,7 @@ function App() {
   if (session) return <div className="app"><Workout session={session} logs={logs} saveFailed={saveFailed} onChange={keep} onLeave={() => keep(null)} onSave={save} /></div>;
   return (
     <div className="app">
-      {tab === 'home' ? <Home now={now} logs={logs} justFinished={justFinished} onStart={(key, mode, minutes) => { unlockSound(); setJustFinished(false); keep(begin(key, mode, logs, Date.now(), minutes, loadChoice().level)); }} /> : <History logs={logs} />}
+      {tab === 'home' ? <Home now={now} logs={logs} justFinished={justFinished} copy={copy} onBackUp={backUp} onStart={(key, mode, minutes) => { unlockSound(); setJustFinished(false); keep(begin(key, mode, logs, Date.now(), minutes, loadChoice().level)); }} /> : <History now={now} logs={logs} copy={copy} onBackUp={backUp} onRestore={restore} />}
       <nav aria-label="Main">
         {(Object.keys(ICONS) as Tab[]).map((t) => (
           <button key={t} aria-label={t === 'home' ? 'Home' : 'History'} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
