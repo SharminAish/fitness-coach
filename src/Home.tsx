@@ -50,7 +50,7 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
   return (
     <main className="screen">
       <header className="row today-line">
-        <div><Greeting /><p className="quiet">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p></div>
+        <div><Greeting /><p className="quiet small">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p></div>
         <RunLog now={now} logs={logs} runs={runs} onRuns={onRuns} />
       </header>
       <div className="week">
