@@ -6,7 +6,7 @@ html, body, #root { height: 100%; background: var(--bg); }
    Asking for the missing height makes the phone use the whole screen. The cap stops the page scrolling once it does. */
 @media (display-mode: standalone) { html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); } }
 /* iPhones blur the top of the page unless a solid strip sits there and the status bar style is "default" (read only when the icon is added). */
-body::before { content: ''; position: fixed; inset: 0 0 auto; height: max(12px, env(safe-area-inset-top)); background: var(--bg); }
+.strip { position: fixed; z-index: 1; inset: 0 0 auto; height: max(12px, env(safe-area-inset-top)); background: var(--bg); }
 body { color: var(--ink); font: 14.5px/1.4 'Times New Roman', Times, 'Liberation Serif', serif; -webkit-text-size-adjust: 100%; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -14,9 +14,11 @@ h1 { font-size: 27px; line-height: 1.1; font-weight: 400; } h2 { font-size: 16px
 h1 + p { margin-top: 6px; }
 ol, ul { list-style: none; }
 .app { height: 100%; padding-top: max(12px, env(safe-area-inset-top)); max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
-.screen { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: max(4px, min(env(safe-area-inset-top), 35px)) 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.screen { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 .screen > * { flex: none; }
-/* Icons added with the old status bar style keep a blur about 43px tall under the clock, and report a top inset. Only then does the text start below it. */
+/* The blur can still reach about 43px below the iPhone's clock, so on the Home Screen app the first line of text starts just under that.
+   New icons report no top inset and start below the clock; icons added before 2027 report one and start behind it. */
+@media (display-mode: standalone) { .screen { padding-top: min(38px, calc(env(safe-area-inset-top) + 26px)); } .app .session { padding-top: min(28px, calc(env(safe-area-inset-top) + 16px)); } }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .quiet { color: var(--quiet); } .today-line { font-size: 16px; margin-bottom: -7px; } .small { font-size: 13px; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 0 -6px; }
@@ -50,7 +52,7 @@ nav { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(-
 nav button { height: 44px; display: grid; place-items: center; color: var(--quiet); } nav [aria-current] { color: var(--accent); }
 nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-.session { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: max(12px, min(env(safe-area-inset-top), 24px)) 20px max(20px, env(safe-area-inset-bottom)); }
+.session { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 12px 20px max(20px, env(safe-area-inset-bottom)); }
 .session > * { flex: none; }
 .top { min-height: 44px; } .top button { min-height: 44px; }
 .fill { flex: 1 1 0 !important; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; }
