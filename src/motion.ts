@@ -7,8 +7,10 @@ export type MoveName = 'squat' | 'pushup' | 'row' | 'deadlift' | 'press' | 'dead
   | 'curl' | 'hammercurl' | 'handlepushup' | 'pullover' | 'plank' | 'halo' | 'triceps';
 export type LooseMove = 'march' | 'anklerock' | 'hinge' | 'legswing' | 'reach' | 'chairsquat' | 'hipflexor' | 'hamstring' | 'childpose' | 'calf';
 interface Move { secs: number; box?: number[]; both?: boolean; pose: (t: number, u: number) => Drawn }
-interface Track { first: string; all: string }
-export interface Frames { torso: Track; leg: Track; arm: Track; farArm: Track; far: Track; db: Track; hx: Track; hy: Track; dur: string; both: boolean; box: number[] }
+/** One moment of a movement, ready to draw. Empty strings are parts this movement doesn't use. */
+export type Part = 'torso' | 'leg' | 'arm' | 'farArm' | 'far' | 'db';
+export type Moment = Record<Part, string> & { head: P };
+export interface Motion { secs: number; box: number[]; at: (x: number) => Moment }
 
 const rad = (d: number) => d * Math.PI / 180, r1 = (n: number) => Math.round(n * 10) / 10;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t, mixP = (a: P, b: P, t: number): P => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
@@ -75,12 +77,11 @@ const moves: Record<MoveName | LooseMove, Move> = {
 const ease = (x: number) => x * x * (3 - 2 * x);
 // One rep: hold, move, hold, return. Values run 0 to 1 and back.
 const rep = (x: number) => x < 0.1 ? 0 : x < 0.45 ? ease((x - 0.1) / 0.35) : x < 0.6 ? 1 : x < 0.95 ? 1 - ease((x - 0.6) / 0.35) : 0;
-export function frames(name: MoveName | LooseMove): Frames {
-  const m = moves[name], n = m.both ? 80 : 40, out = {} as Frames;
-  const at = (i: number) => { const x = i / n; return m.both ? (x < 0.5 ? m.pose(rep(x * 2), 0) : m.pose(0, rep(x * 2 - 1))) : m.pose(rep(x), 0); };
-  const all = Array.from({ length: n + 1 }, (_, i) => at(i)), pts = (p: P[] | null) => p ? p.map((q) => r1(q[0]) + ',' + r1(q[1])).join(' ') : '';
-  for (const k of ['torso', 'leg', 'arm', 'farArm', 'far', 'db'] as const) out[k] = { first: pts(all[0][k]), all: all[0][k] ? all.map((f) => pts(f[k])).join(';') : '' };
-  out.hx = { first: String(r1(all[0].head[0])), all: all.map((f) => r1(f.head[0])).join(';') };
-  out.hy = { first: String(r1(all[0].head[1])), all: all.map((f) => r1(f.head[1])).join(';') };
-  return { ...out, dur: m.secs + 's', both: !!m.both, box: m.box || [0, 0, 0, 0] };
+/** x runs from 0 to 1 over one full repetition, which covers both sides for moves that alternate. */
+export function motion(name: MoveName | LooseMove): Motion {
+  const m = moves[name], pts = (p: P[] | null) => p ? p.map((q) => r1(q[0]) + ',' + r1(q[1])).join(' ') : '';
+  return { secs: m.secs, box: m.box || [0, 0, 0, 0], at: (x) => {
+    const d = !m.both ? m.pose(rep(x), 0) : x < 0.5 ? m.pose(rep(x * 2), 0) : m.pose(0, rep(x * 2 - 1));
+    return { torso: pts(d.torso), leg: pts(d.leg), arm: pts(d.arm), farArm: pts(d.farArm), far: pts(d.far), db: pts(d.db), head: [r1(d.head[0]), r1(d.head[1])] };
+  } };
 }

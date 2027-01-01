@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frames, type LooseMove, type MoveName } from './motion';
+import { motion, type LooseMove, type MoveName } from './motion';
 import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
 import { dose, lastSets, movesFor, musclesOf, target, trainedYesterday, week, type Feel, type WorkoutLog } from './plan';
 import { begin, position, reduce, remaining, reopen, toLog, type Action, type Session } from './session';
@@ -162,8 +162,9 @@ describe('recovery', () => {
 it('loops every move without a jump or a broken number', () => {
   const loose = [LOOSE.warm, LOOSE.stretch].flatMap((x) => [...x.full.moves, ...x.short.moves]).map((x) => x.move);
   for (const m of [...Object.keys(LIBRARY), ...loose] as (MoveName | LooseMove)[]) {
-    const f = frames(m), v = f.torso.all.split(';');
-    expect(v[0]).toBe(v[v.length - 1]);
-    expect(JSON.stringify(f)).not.toContain('NaN');
+    const { at } = motion(m), steps = Array.from({ length: 81 }, (_, i) => at(i / 80));
+    expect(steps[80]).toEqual(steps[0]);
+    expect(JSON.stringify(steps)).not.toMatch(/NaN|null/);
+    expect(new Set(steps.map((x) => JSON.stringify(x))).size).toBeGreaterThan(5); // it really moves
   }
 });
