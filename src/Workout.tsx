@@ -91,7 +91,7 @@ function SetStep({ s, logs, secs, act, end }: { s: Session; logs: WorkoutLog[]; 
   const at = position(s)!, moves = movesFor(s.key, s.mode), move = moves[at.i], e = LIBRARY[move], last = lastSets(logs, move), holding = s.phase === 'hold';
   return (
     <main className="session">
-      <Top left={<button onClick={end}>End workout</button>} right={`${inRounds(s.mode) ? `Round ${at.set + 1}, exercise` : 'Exercise'} ${at.i + 1} of ${moves.length}`} />
+      <Top left={<button onClick={end}>End workout</button>} right={`${inRounds(s.mode) ? `Circuit ${at.set + 1}, exercise` : 'Exercise'} ${at.i + 1} of ${moves.length}`} />
       <Bar percent={(setsDone(s) / (moves.length * SETS)) * 100} />
       <div className="fill">
         <Stage big move={move} label={e.name} stage={TONES[e.muscle].stage} />
@@ -101,7 +101,7 @@ function SetStep({ s, logs, secs, act, end }: { s: Session; logs: WorkoutLog[]; 
         </div>
         {how ? <How e={e} /> : <ul className="sets">
           {Array.from({ length: SETS }, (_, k) => <li key={k} className={k === at.set ? '' : 'quiet'}>
-            <span>{inRounds(s.mode) ? 'Round' : 'Set'} {k + 1}</span><span className="quiet">{last?.reps[k] !== undefined ? `Last time ${last.reps[k]}` : last ? '' : 'First time'}</span><b>{s.sets[at.i][k] ?? (k === at.set ? 'Now' : 'To do')}</b>
+            <span>{inRounds(s.mode) ? 'Circuit' : 'Set'} {k + 1}</span><span className="quiet">{last?.reps[k] !== undefined ? `Last time ${last.reps[k]}` : last ? '' : 'First time'}</span><b>{s.sets[at.i][k] ?? (k === at.set ? 'Now' : 'To do')}</b>
           </li>)}
         </ul>}
       </div>
@@ -133,7 +133,7 @@ function Rest({ s, secs, share, act }: { s: Session; secs: number; share: number
         <Bar percent={share} thick />
         <button className="outline pill" onClick={() => act({ type: 'addRest' })}>Add 15 seconds</button>
       </div>
-      <div className="card next"><p className="quiet">Next</p><h1>{e.name}</h1><p className="quiet">{inRounds(s.mode) ? 'Round' : 'Set'} {at.set + 1} of {SETS}, {s.targets[at.i]} {unit(e)}. {e.gear}.</p></div>
+      <div className="card next"><p className="quiet">Next</p><h1>{e.name}</h1><p className="quiet">{inRounds(s.mode) ? 'Circuit' : 'Set'} {at.set + 1} of {SETS}, {s.targets[at.i]} {unit(e)}. {e.gear}.</p></div>
       <button className="primary" onClick={() => act({ type: 'next' })}>I'm ready</button>
     </main>
   );

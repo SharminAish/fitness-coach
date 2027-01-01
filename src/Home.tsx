@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Stage } from './Figure';
 import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
 import type { MoveName } from './motion';
-import { dose, MINUTES, movesFor, musclesOf, queue, target, trainedYesterday, week, type Mode, type WorkoutLog } from './plan';
+import { circuitsDone, combine, dose, MINUTES, movesFor, musclesOf, queue, target, trainedYesterday, week, type Mode, type WorkoutLog } from './plan';
 import { recovery } from './recovery';
 import type { LastCopy } from './copies';
 import { Reminder } from './Backup';
@@ -25,12 +25,12 @@ export function Home({ now, logs, justFinished, copy, onBackUp, onStart }: Props
   const show = (i: number) => { setSel(i); setBorrowed(null); setPicked(null); };
   useEffect(() => show(today), [today]);
 
-  const days = week(now, logs), day = days[sel], circuit = borrowed === 'circuit' || (day.key === 'circuit' && !!borrowed);
+  const days = week(now, combine(logs)), day = days[sel], circuit = borrowed === 'circuit' || (day.key === 'circuit' && !!borrowed);
   const key = circuit ? 'circuit' : day.key ?? (borrowed ? queue(logs)[0] : undefined), log = borrowed ? undefined : day.log;
   const canStart = !!key && !log; // any day's workout can be started today
   const moves = log ? log.sets.map((x) => x.move) : key ? movesFor(key, mode) : [], shown = picked && moves.includes(picked) ? picked : moves[0];
   // The week above already shows which day this is, so only say what it can't.
-  const note = circuit ? `Optional, about ${minutes + 5} min` : log ? 'Done' : borrowed ? '' : day.movedFrom ? `Moved from ${day.movedFrom}` : day.skipped ? 'Skipped' : '';
+  const note = circuit ? `Optional, about ${minutes + 5} min` : log ? ['Done', circuitsDone(log)].filter(Boolean).join(', ') : borrowed ? '' : day.movedFrom ? `Moved from ${day.movedFrom}` : day.skipped ? 'Skipped' : '';
   const pick = (m: Mode) => { setMode(m); saveMode(m); };
 
   return (

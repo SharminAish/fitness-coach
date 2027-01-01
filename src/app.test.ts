@@ -50,7 +50,7 @@ describe('plan', () => {
     for (const m of (Object.keys(TONES) as Muscle[]).filter((x) => x !== 'Arms')) expect((['mon', 'wed', 'fri'] as const).filter((k) => musclesOf(movesFor(k, 'full')).includes(m)).length, m).toBeGreaterThanOrEqual(2);
   });
   it('has three exercises in the short version and six in the full one', () => { for (const k of ['mon', 'wed', 'fri'] as const) { expect(movesFor(k, 'short')).toHaveLength(3); expect(new Set(movesFor(k, 'full')).size).toBe(6); expect(DAYS[k].focus.every((m) => musclesOf(movesFor(k, 'full')).includes(m))).toBe(true); } });
-  it('describes sets', () => { expect(dose(LIBRARY.plank, 'full')).toBe('2 sets of 20 sec'); expect(dose(LIBRARY.row, 'short')).toBe('2 rounds of 10 each side'); });
+  it('describes sets', () => { expect(dose(LIBRARY.plank, 'full')).toBe('2 sets of 20 sec'); expect(dose(LIBRARY.row, 'short')).toBe('2 circuits of 10 each side'); });
   it('sets the next target from how it felt, within limits', () => {
     const next = (f: Feel | null, reps?: number[]) => target([log(at(28), 'mon', f, reps)], 'squat');
     expect([target([], 'squat'), next('easy'), next('right'), next(null), next('hard')]).toEqual([10, 11, 10, 10, 8]);

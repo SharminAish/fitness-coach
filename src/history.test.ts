@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { month, progress } from './calendar';
 import { copyOf, merge, notCopied, readFile, remind, toFile, WEEK } from './copies';
 import type { DayKey } from './library';
-import type { WorkoutLog } from './plan';
+import { circuitsDone, combine, type WorkoutLog } from './plan';
 
 const at = (d: number, h = 18, m = 0) => new Date(2027, m, d, h);
 const log = (d: Date, key: DayKey, reps: number[] = [10, 10], mode: 'full' | 'short' = 'full'): WorkoutLog => ({ startedAt: d.getTime() - 6e5, finishedAt: d.getTime(), key, mode, feel: 'right', muscles: ['Legs'],
@@ -53,4 +53,14 @@ describe('backup', () => {
     const more = [...logs, log(at(11), 'mon')]; expect([notCopied(more, c).length, remind(more, c, 0, T + WEEK - 1), remind(more, c, 0, T + WEEK)]).toEqual([1, false, true]);
     expect(notCopied(more, copyOf([more[3]], T - 1, c))).toEqual([]);
   });
+});
+describe('a Quick Workout done twice in a day', () => {
+  const q = (d: Date, n = 1, moves = ['press', 'curl', 'squat'] as const): WorkoutLog => ({ startedAt: d.getTime() - 6e5, finishedAt: d.getTime(), key: 'fri', mode: 'short', feel: null, muscles: ['Arms'], sets: moves.map((move) => ({ move, target: 8, reps: Array(n).fill(8) })) });
+  it('shows as one workout with two circuits, and leaves the saved ones alone', () => {
+    const logs = [q(at(1, 15)), q(at(1, 16))], was = JSON.stringify(logs), [one, ...rest] = combine(logs);
+    expect([rest.length, circuitsDone(one), one.sets.map((s) => s.reps), one.finishedAt - one.startedAt]).toEqual([0, '2 circuits', [[8, 8], [8, 8], [8, 8]], 12e5]);
+    expect(JSON.stringify(logs)).toBe(was); expect(jan(combine(logs), at(1))).toMatchObject({ done: 1, planned: 1, extra: 0 });
+  });
+  it('keeps other days and other workouts apart', () => expect(combine([q(at(1)), q(at(8)), { ...q(at(8, 20)), mode: 'full' }, log(at(8, 21), 'circuit'), log(at(8, 22), 'circuit')])).toHaveLength(5));
+  it('counts only whole circuits', () => { expect(circuitsDone(q(at(1), 2))).toBe('2 circuits'); expect(circuitsDone(combine([q(at(1)), { ...q(at(1, 20)), sets: [q(at(1)).sets[0]] }])[0])).toBe('1 circuit'); expect(circuitsDone({ ...q(at(1)), sets: [q(at(1)).sets[0]] })).toBe('Part of a circuit'); expect(circuitsDone(log(at(1), 'fri'))).toBeUndefined(); });
 });

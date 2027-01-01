@@ -21,7 +21,30 @@ export const MINUTES: Record<Mode, number> = { full: 25, short: 12 };
 export const movesFor = (key: DayKey, mode: Mode): MoveName[] => (mode === 'full' || key === 'circuit' ? DAYS[key].moves : DAYS[key].moves.slice(0, 3));
 export const musclesOf = (moves: MoveName[]): Muscle[] => [...new Set(moves.map((m) => LIBRARY[m].muscle))];
 export const unit = (e: Exercise) => (e.seconds ? 'seconds' : 'reps') + (e.side ? ' each side' : '');
-export const dose = (e: Exercise, mode: Mode, target = e.goal) => `${SETS} ${inRounds(mode) ? 'rounds' : 'sets'} of ${target}` + (e.seconds ? ' sec' : '') + (e.side ? ' each side' : '');
+export const dose = (e: Exercise, mode: Mode, target = e.goal) => `${SETS} ${inRounds(mode) ? 'circuits' : 'sets'} of ${target}` + (e.seconds ? ' sec' : '') + (e.side ? ' each side' : '');
+
+/**
+ * For showing only: the same Quick Workout saved more than once in a day becomes one, with every circuit in it.
+ * The saved workouts themselves are never changed.
+ */
+export function combine(logs: WorkoutLog[]): WorkoutLog[] {
+  const out: WorkoutLog[] = [];
+  for (const l of logs) {
+    const i = l.key === 'circuit' || l.mode !== 'short' ? -1 : out.findIndex((x) => x.key === l.key && x.mode === 'short' && new Date(x.finishedAt).toDateString() === new Date(l.finishedAt).toDateString());
+    if (i < 0) { out.push(l); continue; }
+    const a = out.splice(i, 1)[0], moves = [...new Set([...a.sets, ...l.sets].map((s) => s.move))];
+    // The time between the two doesn't count, so the length is both lengths added up.
+    out.push({ ...l, startedAt: l.startedAt - (a.finishedAt - a.startedAt), feel: l.feel ?? a.feel, muscles: musclesOf(moves),
+      sets: moves.map((move) => { const s = [...a.sets, ...l.sets].filter((x) => x.move === move); return { move, target: s.at(-1)!.target, reps: s.flatMap((x) => x.reps) }; }) });
+  }
+  return out;
+}
+/** How many times the whole Quick Workout was done, or nothing for other workouts. */
+export function circuitsDone(l: WorkoutLog): string | undefined {
+  if (l.key === 'circuit' || l.mode !== 'short') return undefined;
+  const n = Math.min(...movesFor(l.key, 'short').map((m) => l.sets.find((s) => s.move === m)?.reps.length ?? 0));
+  return n ? `${n} circuit${n === 1 ? '' : 's'}` : 'Part of a circuit';
+}
 
 /** The three workouts, longest-waiting first. Used to suggest one for an extra workout on a rest day. */
 export function queue(logs: WorkoutLog[]): DayKey[] {

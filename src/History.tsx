@@ -6,16 +6,17 @@ import { Chevron, shortDate } from './bits';
 import { month, progress, toneOf, type Progress } from './calendar';
 import type { Backup as Copy, LastCopy } from './copies';
 import { DAYS, LIBRARY, TONES } from './library';
-import type { WorkoutLog } from './plan';
+import { circuitsDone, combine, type WorkoutLog } from './plan';
 
 interface Props { now: Date; logs: WorkoutLog[]; copy: LastCopy | null; onBackUp: () => Promise<boolean>; onRestore: (b: Copy) => boolean }
 
 export function History({ now, logs, copy, onBackUp, onRestore }: Props) {
+  const shown = combine(logs);
   return (
     <main className="screen">
       <h1>History</h1>
-      <Calendar now={now} logs={logs} />
-      <Stronger logs={logs} />
+      <Calendar now={now} logs={shown} />
+      <Stronger logs={shown} />
       <Circuits logs={logs} />
       <Backup logs={logs} copy={copy} onBackUp={onBackUp} onRestore={onRestore} />
     </main>
@@ -67,7 +68,7 @@ function Calendar({ now, logs }: { now: Date; logs: WorkoutLog[] }) {
         <p className="legend quiet small"><span><span className="trio">{(['mon', 'wed', 'fri'] as const).map((k) => <i key={k} className="dot" style={{ background: toneOf(k) }} />)}</span>Workout</span><span><i className="dot hollow" />Missed</span></p>
         <p className="rule">{data.planned || data.extra ? <>
           {data.planned > 0 && <><b>{data.done} of {data.planned}</b> planned workout{data.planned === 1 ? '' : 's'} done</>}{data.planned > 0 && data.extra > 0 && ', plus '}
-          {data.extra > 0 && <><b>{data.extra}</b> {data.circuits === data.extra ? 'circuit' : 'extra workout'}{data.extra === 1 ? '' : 's'}</>}
+          {data.extra > 0 && <><b>{data.extra}</b> {data.circuits === data.extra ? DAYS.circuit.title : 'extra workout'}{data.extra === 1 ? '' : 's'}</>}
         </> : logs.length ? 'Nothing logged this month.' : 'Your workouts will show up here.'}</p>
         {day && <Day key={`${index}-${day.date}`} title={new Date(at.y, at.m, day.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })} logs={day.logs} missed={day.missed && DAYS[day.missed].title} />}
       </>}
@@ -85,7 +86,7 @@ function Day({ title, logs, missed }: { title: string; logs: WorkoutLog[]; misse
       <p className="quiet small">{title}</p>
       {!logs.length && <p className="only">{missed ? `${missed}, missed` : 'No workout'}</p>}
       <ul className="list">{logs.map((l) => { const on = open === l.finishedAt; return <li key={l.finishedAt}>
-        <button aria-expanded={on} onClick={() => setOpen(on ? null : l.finishedAt)}><i className="dot" style={{ background: toneOf(l.key) }} /><span>{DAYS[l.key].title}</span><span className="quiet">{minutes(l)}</span><Chevron size={14} /></button>
+        <button aria-expanded={on} onClick={() => setOpen(on ? null : l.finishedAt)}><i className="dot" style={{ background: toneOf(l.key) }} /><span>{DAYS[l.key].title}</span><span className="quiet">{[circuitsDone(l), minutes(l)].filter(Boolean).join(', ')}</span><Chevron size={14} /></button>
         {on && <div className="detail quiet">
           {l.key === 'circuit' ? <p className="row"><span>{l.amrap ? `${l.amrap.minutes}-minute clock` : 'No clock'}</span><span>{describeLog(l)}</span></p>
             : l.sets.filter((s) => s.move in LIBRARY).map((s) => <p key={s.move} className="row"><span>{LIBRARY[s.move].name}</span><span>{s.reps.join(', ')} {LIBRARY[s.move].seconds ? 'sec' : 'reps'}</span></p>)}

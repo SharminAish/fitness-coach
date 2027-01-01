@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { notCopied, readFile, remind, type Backup as Copy, type LastCopy } from './copies';
 import { loadDismissed, saveDismissed } from './storage';
-import type { WorkoutLog } from './plan';
+import { combine, type WorkoutLog } from './plan';
 import { Chevron, shortDate } from './bits';
 
 const many = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
@@ -23,7 +23,7 @@ function useSave(onBackUp: Save) {
 /** The line on Home that shows up at most once a week. */
 export function Reminder({ now, logs, copy, onBackUp }: Shared & { now: Date }) {
   const [dismissed, setDismissed] = useState(loadDismissed), { busy, note, save } = useSave(onBackUp);
-  const due = remind(logs, copy, dismissed, now.getTime()), n = notCopied(logs, copy).length;
+  const due = remind(logs, copy, dismissed, now.getTime()), n = combine(notCopied(logs, copy)).length;
   if (!due) return note && note !== SORRY ? <p className="nudge" role="status">{note}</p> : null;
   const later = () => { const t = Date.now(); saveDismissed(t); setDismissed(t); };
   return (
@@ -41,8 +41,8 @@ export function Backup({ logs, copy, onBackUp, onRestore }: Shared & { onRestore
   const { busy, note, save, setNote } = useSave(onBackUp), picker = useRef<HTMLInputElement>(null), box = useRef<HTMLElement>(null), moved = useRef(false);
   // It sits at the bottom of the page, so bring what just opened into view.
   useEffect(() => { if (moved.current) box.current?.scrollIntoView({ block: 'nearest' }); moved.current = true; }, [open, found, note]);
-  const waiting = notCopied(logs, copy).length, circuits = found?.logs.filter((l) => l.key === 'circuit').length ?? 0;
-  const have = new Set(logs.map((l) => l.finishedAt)), fresh = found?.logs.filter((l) => !have.has(l.finishedAt)).length ?? 0;
+  const waiting = combine(notCopied(logs, copy)).length, held = combine(found?.logs ?? []), circuits = held.filter((l) => l.key === 'circuit').length;
+  const have = new Set(logs.map((l) => l.finishedAt)), fresh = combine((found?.logs ?? []).filter((l) => !have.has(l.finishedAt))).length;
   const pick = () => { setNote(''); picker.current?.click(); };
   const read = async (file: File | undefined) => {
     if (!file) return;
@@ -65,8 +65,8 @@ export function Backup({ logs, copy, onBackUp, onRestore }: Shared & { onRestore
       {open && (found ? <div className="inside">
         <p>This copy is from <b>{new Date(found.savedAt).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</b>.</p>
         <ul className="list facts">
-          <li><div><span>Workouts</span><span>{found.logs.length - circuits}</span></div></li>
-          {circuits > 0 && <li><div><span>Circuits</span><span>{circuits}</span></div></li>}
+          <li><div><span>Workouts</span><span>{held.length - circuits}</span></div></li>
+          {circuits > 0 && <li><div><span>AMRAP Circuits</span><span>{circuits}</span></div></li>}
           <li><div><span>Not on this phone yet</span><span>{fresh}</span></div></li>
         </ul>
         {found.unreadable > 0 && <p>{many(found.unreadable, 'entry').replace('entrys', 'entries')} in this file can't be read and will be left out.</p>}
