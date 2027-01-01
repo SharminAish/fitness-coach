@@ -8,7 +8,8 @@ import { giveFile, unlockSound } from './device';
 import { copyOf, merge, mergeRuns, toFile, type Backup } from './copies';
 import type { Run } from './runs';
 import { addSettings, loadChoice, loadCopy, loadLogs, loadRuns, loadSession, loadSettings, saveCopy, saveLogs, saveRuns, saveSession } from './storage';
-import { Tabs, type Tab } from './Tabs';
+import { usePageSlide } from './slide';
+import { Tabs, TABS, type Tab } from './Tabs';
 import { keepUpdated } from './update';
 import './style.css';
 
@@ -47,11 +48,15 @@ function App() {
     document.addEventListener('visibilitychange', tick);
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
   }, []);
+  const { pages, ghost, leave } = usePageSlide(TABS.indexOf(tab));
   if (session) return <div className="app"><Workout session={session} logs={logs} saveFailed={saveFailed} onChange={keep} onLeave={() => keep(null)} onSave={save} /></div>;
   return (
     <div className="app">
-      {tab === 'home' ? <Home now={now} logs={logs} runs={runs} onRuns={keepRuns} justFinished={justFinished} copy={copy} onBackUp={backUp} onStart={(key, mode, minutes) => { unlockSound(); setJustFinished(false); keep(begin(key, mode, logs, Date.now(), minutes, loadChoice().level)); }} /> : <History now={now} logs={logs} onLogs={(next) => { const ok = saveLogs(next); if (ok) setLogs(next); return ok; }} runs={runs} copy={copy} onBackUp={backUp} onRestore={restore} />}
-      <Tabs tab={tab} onPick={setTab} />
+      <div className="pages" ref={pages}>
+        {tab === 'home' ? <Home now={now} logs={logs} runs={runs} onRuns={keepRuns} justFinished={justFinished} copy={copy} onBackUp={backUp} onStart={(key, mode, minutes) => { unlockSound(); setJustFinished(false); keep(begin(key, mode, logs, Date.now(), minutes, loadChoice().level)); }} /> : <History now={now} logs={logs} onLogs={(next) => { const ok = saveLogs(next); if (ok) setLogs(next); return ok; }} runs={runs} copy={copy} onBackUp={backUp} onRestore={restore} />}
+        <div className="ghost" ref={ghost} inert aria-hidden="true" />
+      </div>
+      <Tabs tab={tab} onPick={(t) => { if (t !== tab) { leave(); setTab(t); } }} />
     </div>
   );
 }
