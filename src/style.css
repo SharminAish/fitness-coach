@@ -37,7 +37,7 @@ p + h1 { margin-top: 2px; }
 /* A soft disc behind the figure and a darker band as the floor. */
 .stage { position: relative; display: block; width: 100%; border-radius: 16px; padding: 8px 0 4px; background-image: radial-gradient(circle at 50% 42%, rgba(255, 238, 210, .085) 0 48px, transparent 48.7px), linear-gradient(to top, rgba(0, 0, 0, .2) 31px, transparent 31px); } .figure { display: block; width: 100%; height: 112px; }
 .switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--bg); border-radius: 14px; }
-.switch button { height: 44px; border-radius: 11px; } .switch [aria-pressed='true'] { background: var(--raised); }
+.switch button span { display: block; line-height: 1.2; } .switch button { min-height: 44px; padding: 5px 0; border-radius: 11px; } .switch [aria-pressed='true'] { background: var(--raised); }
 .primary { height: 52px; border-radius: 16px; background: var(--sand); color: var(--bg); font-size: 16px; font-weight: 700; }
 .outline { height: 48px; border-radius: 14px; border: 1px solid var(--edge); }
 .list li { border-bottom: 1px solid var(--line); } .list li > * { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; text-align: left; } .list span:nth-child(2) { flex: 1; }
@@ -73,7 +73,9 @@ nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke
 
 .center { justify-content: center; gap: 28px; }
 .text { min-height: 44px; color: var(--quiet); } .primary:disabled { opacity: .4; }
-.rest { align-items: center; justify-content: center; gap: 22px; } .clock { font-size: 104px; line-height: 1; font-variant-numeric: tabular-nums; } .pill { padding: 0 22px; border-radius: 24px; }
+.rest { align-items: center; justify-content: center; gap: 22px; } .clock { font-size: 104px; line-height: 1; font-variant-numeric: tabular-nums; min-width: 190px; height: 190px; display: grid; place-items: center; border-radius: 50%; }
+/* The last three seconds fill in, to be seen from a distance when the phone is silent. */
+.clock.soon { background: var(--sand); color: var(--bg); } .tall.soon { font-size: 40px; line-height: 1; } .pill { padding: 0 22px; border-radius: 24px; }
 .next { gap: 2px; } .head { padding-top: 20px; }
 .feels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; } .feels button { height: 52px; border: 1px solid var(--edge); border-radius: 14px; } .feels [aria-pressed='true'] { background: var(--sand); border-color: var(--sand); color: var(--bg); }
 @media (max-height: 720px) { .big .figure { height: 120px; } }

@@ -1,5 +1,5 @@
 import type { DayKey } from './library';
-import { movesFor, musclesOf, setsPer, target, type Feel, type Mode, type WorkoutLog } from './plan';
+import { inRounds, movesFor, musclesOf, SETS, target, type Feel, type Mode, type WorkoutLog } from './plan';
 import { LOOSE } from './warmup';
 import { BREAK, toSets, type Minutes, type Score } from './amrap';
 
@@ -28,7 +28,8 @@ export function begin(key: DayKey, mode: Mode, logs: WorkoutLog[], now: number, 
 
 /** The next set to do, or null when all are logged. */
 export function position(s: Session): { i: number; set: number } | null {
-  const i = s.sets.findIndex((x) => x.length < setsPer(s.mode));
+  const fewest = Math.min(...s.sets.map((x) => x.length));
+  const i = s.sets.findIndex((x) => (inRounds(s.mode) ? x.length === fewest && fewest < SETS : x.length < SETS));
   return i < 0 || s.amrap ? null : { i, set: s.sets[i].length };
 }
 export const setsDone = (s: Session) => s.sets.reduce((n, x) => n + x.length, 0);
@@ -73,7 +74,7 @@ function step(s: Session, a: Action, now: number): Session {
       return s.phase !== 'hold' ? s : held ? logSet(s, held, now) : toWork(s);
     }
     case 'undo': {
-      const i = s.sets.filter((x) => x.length > 0).length - 1;
+      const most = inRounds(s.mode) ? Math.max(1, ...s.sets.map((x) => x.length)) : 1, i = s.sets.map((x) => x.length >= most).lastIndexOf(true);
       if (i < 0) return s;
       const reps = s.sets[i].at(-1)!;
       return { ...s, ...noTimer, phase: 'work', sets: s.sets.map((x, k) => (k === i ? x.slice(0, -1) : x)), reps };

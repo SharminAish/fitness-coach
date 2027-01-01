@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Stage } from './Figure';
 import { DAYS, LIBRARY, TONES, type Exercise } from './library';
-import { lastSets, movesFor, setsPer, unit, type Feel, type WorkoutLog } from './plan';
-import { chime, unlockSound, useAwake } from './device';
+import { inRounds, lastSets, movesFor, SETS, unit, type Feel, type WorkoutLog } from './plan';
+import { chime, unlockSound, useAwake, useCountdown } from './device';
 import { position, reduce, remaining, setsDone, started, type Action, type Session } from './session';
 import { LOOSE } from './warmup';
 import { Amrap, AmrapSummary } from './Amrap';
@@ -91,8 +91,8 @@ function SetStep({ s, logs, secs, act, end }: { s: Session; logs: WorkoutLog[]; 
   const at = position(s)!, moves = movesFor(s.key, s.mode), move = moves[at.i], e = LIBRARY[move], last = lastSets(logs, move), holding = s.phase === 'hold';
   return (
     <main className="session">
-      <Top left={<button onClick={end}>End workout</button>} right={`Exercise ${at.i + 1} of ${moves.length}`} />
-      <Bar percent={(setsDone(s) / (moves.length * setsPer(s.mode))) * 100} />
+      <Top left={<button onClick={end}>End workout</button>} right={`${inRounds(s.mode) ? `Round ${at.set + 1}, exercise` : 'Exercise'} ${at.i + 1} of ${moves.length}`} />
+      <Bar percent={(setsDone(s) / (moves.length * SETS)) * 100} />
       <div className="fill">
         <Stage big move={move} label={e.name} stage={TONES[e.muscle].stage} />
         <div className="row name">
@@ -100,8 +100,8 @@ function SetStep({ s, logs, secs, act, end }: { s: Session; logs: WorkoutLog[]; 
           <HowButton open={how} onClick={() => setHow(!how)} />
         </div>
         {how ? <How e={e} /> : <ul className="sets">
-          {Array.from({ length: setsPer(s.mode) }, (_, k) => <li key={k} className={k === at.set ? '' : 'quiet'}>
-            <span>Set {k + 1}</span><span className="quiet">{last?.reps[k] !== undefined ? `Last time ${last.reps[k]}` : last ? '' : 'First time'}</span><b>{s.sets[at.i][k] ?? (k === at.set ? 'Now' : 'To do')}</b>
+          {Array.from({ length: SETS }, (_, k) => <li key={k} className={k === at.set ? '' : 'quiet'}>
+            <span>{inRounds(s.mode) ? 'Round' : 'Set'} {k + 1}</span><span className="quiet">{last?.reps[k] !== undefined ? `Last time ${last.reps[k]}` : last ? '' : 'First time'}</span><b>{s.sets[at.i][k] ?? (k === at.set ? 'Now' : 'To do')}</b>
           </li>)}
         </ul>}
       </div>
@@ -122,17 +122,18 @@ function SetStep({ s, logs, secs, act, end }: { s: Session; logs: WorkoutLog[]; 
 }
 
 function Rest({ s, secs, share, act }: { s: Session; secs: number; share: number; act: Act }) {
+  useCountdown(s.endAt);
   const at = position(s)!, e = LIBRARY[movesFor(s.key, s.mode)[at.i]], n = setsDone(s);
   return (
     <main className="session">
       <Top left={<button onClick={() => act({ type: 'undo' })}>Undo last set</button>} right={n === 1 ? '1 set done' : `${n} sets done`} />
       <div className="fill rest">
         <p className="quiet">Rest</p>
-        <b className="clock">{clock(secs)}</b>
+        <b className={secs <= 3 ? 'clock soon' : 'clock'}>{secs <= 3 ? secs : clock(secs)}</b>
         <Bar percent={share} thick />
         <button className="outline pill" onClick={() => act({ type: 'addRest' })}>Add 15 seconds</button>
       </div>
-      <div className="card next"><p className="quiet">Next</p><h1>{e.name}</h1><p className="quiet">Set {at.set + 1} of {setsPer(s.mode)}, {s.targets[at.i]} {unit(e)}. {e.gear}.</p></div>
+      <div className="card next"><p className="quiet">Next</p><h1>{e.name}</h1><p className="quiet">{inRounds(s.mode) ? 'Round' : 'Set'} {at.set + 1} of {SETS}, {s.targets[at.i]} {unit(e)}. {e.gear}.</p></div>
       <button className="primary" onClick={() => act({ type: 'next' })}>I'm ready</button>
     </main>
   );
@@ -146,11 +147,11 @@ export const FEELS: [Feel, string, string][] = [
 
 function Summary({ s, logs, saveFailed, act, onLeave, onSave }: { s: Session; logs: WorkoutLog[]; saveFailed: boolean; act: Act; onLeave: () => void; onSave: () => void }) {
   const [sure, setSure] = useState(false);
-  const moves = movesFor(s.key, s.mode), minutes = Math.max(1, Math.round((s.activeAt - s.startedAt) / 60_000)), n = setsDone(s), done = !position(s);
+  const moves = movesFor(s.key, s.mode), minutes = Math.max(1, Math.round((s.activeAt - s.startedAt) / 60_000)), done = !position(s);
   return (
     <main className="session">
       <div className="fill">
-        <div className="head"><h1>{done ? 'Workout done' : 'Ending early'}</h1><p className="quiet">{DAYS[s.key].title}, {minutes} min, {n} {n === 1 ? 'set' : 'sets'}</p></div>
+        <div className="head"><h1>{done ? 'Workout done' : 'Ending early'}</h1><p className="quiet">{DAYS[s.key].title}<br />Total Time: {minutes} min</p></div>
         <ul className="sets">
           {moves.map((m, i) => {
             const now = s.sets[i], last = lastSets(logs, m), diff = last ? now.reduce((a, r, k) => a + r - (last.reps[k] ?? r), 0) : 0;

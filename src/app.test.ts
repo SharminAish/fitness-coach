@@ -50,7 +50,7 @@ describe('plan', () => {
     for (const m of (Object.keys(TONES) as Muscle[]).filter((x) => x !== 'Arms')) expect((['mon', 'wed', 'fri'] as const).filter((k) => musclesOf(movesFor(k, 'full')).includes(m)).length, m).toBeGreaterThanOrEqual(2);
   });
   it('has three exercises in the short version and six in the full one', () => { for (const k of ['mon', 'wed', 'fri'] as const) { expect(movesFor(k, 'short')).toHaveLength(3); expect(new Set(movesFor(k, 'full')).size).toBe(6); expect(DAYS[k].focus.every((m) => musclesOf(movesFor(k, 'full')).includes(m))).toBe(true); } });
-  it('describes sets', () => { expect(dose(LIBRARY.plank, 'full')).toBe('2 sets of 20 sec'); expect(dose(LIBRARY.row, 'short')).toBe('1 set of 10 each side'); });
+  it('describes sets', () => { expect(dose(LIBRARY.plank, 'full')).toBe('2 sets of 20 sec'); expect(dose(LIBRARY.row, 'short')).toBe('2 rounds of 10 each side'); });
   it('sets the next target from how it felt, within limits', () => {
     const next = (f: Feel | null, reps?: number[]) => target([log(at(28), 'mon', f, reps)], 'squat');
     expect([target([], 'squat'), next('easy'), next('right'), next(null), next('hard')]).toEqual([10, 11, 10, 10, 8]);
@@ -128,6 +128,12 @@ describe('session', () => {
     expect(n).toBe(12); expect(s.phase).toBe('stretch');
     s = run(s, 'next', 'next', 'next', 'next'); expect(s.phase).toBe('summary');
     const l = toLog(s); expect(l.sets.map((x) => x.reps.length)).toEqual([2, 2, 2, 2, 2, 2]); expect(l.sets[5].reps).toEqual([20, 20]);
+  });
+  it('goes through a quick workout in two rounds, and undoes in the same order', () => {
+    let s = run(begin('fri', 'short', [], T), 'skipAll'); const order: string[] = [];
+    while (position(s)) { const p = position(s)!; order.push(`${p.set}${p.i}`); const u = run(s, 'log', 'undo'); expect(position(u)).toEqual(p); s = run(s, 'log'); if (s.phase === 'rest') s = run(s, 'next'); }
+    expect(order).toEqual(['00', '01', '02', '10', '11', '12']); expect(s.phase).toBe('stretch');
+    expect(toLog(s).sets.map((x) => x.reps)).toEqual([[8, 8], [8, 8], [10, 10]]);
   });
   it('rest follows the clock, pauses, extends and ends by itself', () => {
     let s = run(begin('mon', 'short', [], T), 'skipAll', 'log'); expect(remaining(s, T + 30_000)).toBe(15_000);
