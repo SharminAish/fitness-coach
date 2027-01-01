@@ -19,7 +19,7 @@ const tone = (hz: number, seconds: number, loud: number) => {
   o.start(t); o.stop(t + seconds);
 };
 export const chime = () => tone(660, 0.5, 0.2);
-/** Soft beeps with 3, 2 and 1 seconds left of a break. The chime follows when it ends. iPhones give web apps no way to vibrate from a timer, so the screen counts down too. */
+/** Soft beeps with 3, 2 and 1 seconds left of a break. The chime follows when it ends. iPhones give web apps no way to vibrate from a timer. */
 export function useCountdown(endAt: number | null) {
   useEffect(() => {
     if (endAt === null) return;

@@ -35,7 +35,7 @@ export function Amrap({ s, a, now, secs, share, act, end }: { s: Session; a: Run
       {over && <p className="quiet">Partway through a circuit? Finish it at your own pace, or stop here.</p>}
       {over ? <button className="primary tall" onClick={() => act({ type: 'round' })}>I finished it</button>
         : !running ? <button className="primary tall" onClick={() => act({ type: 'pause' })}>{fresh ? 'Start the clock' : 'Resume'}</button>
-        : rest ? <button className={rest <= 3 ? 'primary tall soon' : 'outline tall'} onClick={() => act({ type: 'skipBreak' })}>{rest <= 3 ? rest : `Break, ${rest} s. Tap to start circuit ${a.rounds + 1}`}</button>
+        : rest ? <button className="outline tall" onClick={() => act({ type: 'skipBreak' })}>Break, {rest} s. Tap to start circuit {a.rounds + 1}</button>
           : <button className="primary tall" onClick={() => { act({ type: 'round' }); setShown(0); setHow(false); }}>Circuit done</button>}
       {!fresh && <div className="row center">
         {over && <button className="text" onClick={() => act({ type: 'next' })}>Stop here</button>}

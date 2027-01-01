@@ -129,7 +129,7 @@ function Rest({ s, secs, share, act }: { s: Session; secs: number; share: number
       <Top left={<button onClick={() => act({ type: 'undo' })}>Undo last set</button>} right={n === 1 ? '1 set done' : `${n} sets done`} />
       <div className="fill rest">
         <p className="quiet">Rest</p>
-        <b className={secs <= 3 ? 'clock soon' : 'clock'}>{secs <= 3 ? secs : clock(secs)}</b>
+        <b className="clock">{clock(secs)}</b>
         <Bar percent={share} thick />
         <button className="outline pill" onClick={() => act({ type: 'addRest' })}>Add 15 seconds</button>
       </div>

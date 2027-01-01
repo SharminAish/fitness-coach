@@ -73,9 +73,8 @@ nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke
 
 .center { justify-content: center; gap: 28px; }
 .text { min-height: 44px; color: var(--quiet); } .primary:disabled { opacity: .4; }
-.rest { align-items: center; justify-content: center; gap: 22px; } .clock { font-size: 104px; line-height: 1; font-variant-numeric: tabular-nums; min-width: 190px; height: 190px; display: grid; place-items: center; border-radius: 50%; }
-/* The last three seconds fill in, to be seen from a distance when the phone is silent. */
-.clock.soon { background: var(--sand); color: var(--bg); } .tall.soon { font-size: 40px; line-height: 1; } .pill { padding: 0 22px; border-radius: 24px; }
+.rest { align-items: center; justify-content: center; gap: 22px; } .clock { font-size: 104px; line-height: 1; font-variant-numeric: tabular-nums; }
+ .pill { padding: 0 22px; border-radius: 24px; }
 .next { gap: 2px; } .head { padding-top: 20px; }
 .feels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; } .feels button { height: 52px; border: 1px solid var(--edge); border-radius: 14px; } .feels [aria-pressed='true'] { background: var(--sand); border-color: var(--sand); color: var(--bg); }
 @media (max-height: 720px) { .big .figure { height: 120px; } }
