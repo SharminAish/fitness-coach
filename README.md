@@ -11,7 +11,8 @@ Free Home Screen web app. All data stays on the phone.
 - Built: hosting on GitHub Pages, Home Screen icon, opening offline.
 - Live: History (month and year calendar, missed days, best set per exercise over time, circuits) and backup (save a copy through the share sheet, restore that only adds what's missing, a reminder on Home at most once a week).
 - Built, awaiting approval: run log (typed in from a Watch, own calendar, runs in History and in the backup).
-- Built, awaiting approval to publish: recovery figure (`src/body.ts` draws it, `src/recovery.ts` estimates from sets, effort, run time and marked soreness).
+- Live: glass tabs with a page slide (`src/Tabs.tsx`, `src/slide.ts`).
+- Live: recovery figure (`src/body.ts` draws it, `src/recovery.ts` estimates from sets, effort, run time and marked soreness).
 - Not built: quick stretch, onboarding.
 
 ## Saved data

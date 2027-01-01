@@ -66,7 +66,7 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
       <Reminder now={now} logs={logs} runs={runs} copy={copy} onBackUp={onBackUp} />
       <section className="card">
         {/* The key starts the figure afresh when the exercise changes. */}
-        {shown && <div className="pin"><Stage key={shown} move={shown} label={LIBRARY[shown].name} stage={TONES[LIBRARY[shown].muscle].stage} /></div>}
+        {shown && <Stage key={shown} move={shown} label={LIBRARY[shown].name} stage={TONES[LIBRARY[shown].muscle].stage} />}
         <div>
           {note && <p className="quiet">{note}</p>}
           <h1>{key ? DAYS[key].title : 'Rest day'}</h1>
