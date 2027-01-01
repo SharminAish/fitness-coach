@@ -27,6 +27,7 @@ ol, ul { list-style: none; }
 .week b { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--lead); display: grid; place-items: center; }
 .week .today { color: var(--ink); } .week .today b { border-color: var(--ink); }
 .week .done b { background: var(--lead); border-color: var(--lead); color: var(--bg); }
+.week .today.done b { border-color: var(--ink); }
 .dots { display: flex; gap: 4px; height: 6px; } .dots .dot { width: 6px; height: 6px; }
 .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; }
 p + h1 { margin-top: 2px; }
