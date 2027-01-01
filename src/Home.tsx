@@ -35,7 +35,6 @@ export function Home({ now, logs, justFinished, onStart }: Props) {
     <main className="screen">
       <header className="row today-line">
         <span>{now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
-        <span>{Math.min(3, days.filter((d) => d.log && !d.extra).length)} of 3 this week</span>
       </header>
       <div className="week">
         {days.map((d) => (

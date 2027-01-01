@@ -68,7 +68,7 @@ function LooseStep({ s, secs, share, act, end }: { s: Session; secs: number; sha
       <Top left={<button onClick={end}>End workout</button>} right={`${part === 'warm' ? 'Warm-up' : 'Stretch'} ${s.step + 1} of ${plan.moves.length}`} />
       <Bar percent={(s.step / plan.moves.length) * 100} />
       <div className="fill">
-        <Stage big key={m.move} move={m.move} label={m.name} stage={part === 'warm' ? '#4a3b26' : '#34402f'} />
+        <Stage big key={m.move} move={m.move} label={m.name} stage={part === 'warm' ? '#543a2c' : '#2f4136'} />
         <div className="row name"><h1>{m.name}</h1><HowButton open={how} onClick={() => setHow(!how)} /></div>
         {how && <div className="how"><p>{m.cue}</p></div>}
       </div>

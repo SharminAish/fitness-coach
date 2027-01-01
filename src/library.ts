@@ -38,5 +38,5 @@ export const DAYS: Record<DayKey, { title: string; focus: Muscle[]; moves: MoveN
 // Each muscle group keeps one color everywhere: tone for dots and bars, stage behind the figure.
 export const TONES: Record<Muscle, { tone: string; stage: string }> = {
   Legs: { tone: '#93a06a', stage: '#3d4429' }, Chest: { tone: '#c4886a', stage: '#55352a' }, Back: { tone: '#7f9c93', stage: '#2f453f' },
-  Shoulders: { tone: '#b07f86', stage: '#4b3036' }, Arms: { tone: '#c09a5c', stage: '#54421f' }, Core: { tone: '#b5a184', stage: '#463c2e' }
+  Shoulders: { tone: '#b07f86', stage: '#4b3036' }, Arms: { tone: '#c09a5c', stage: '#54421f' }, Core: { tone: '#b5a184', stage: '#33261e' }
 };
