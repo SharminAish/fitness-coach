@@ -27,7 +27,7 @@ export function offline(): Plugin {
 }
 
 // Every version is saved whole under its own name, so old and new files never mix.
-// The saved copy opens first; a new version downloads in the background and shows the next time the app is opened.
+// The saved copy opens first; a new version downloads in the background and src/update.ts shows it when it's safe to.
 // Saved workouts live in localStorage, which this never touches.
 const worker = (version: string, files: string[]) => `const NAME = 'coach-${version}', FILES = ${JSON.stringify(files)};
 self.addEventListener('install', (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

@@ -30,7 +30,7 @@ export function Reminder({ now, logs, runs, copy, onBackUp }: Shared & { now: Da
   if (!due) return note && note !== SORRY ? <p className="nudge" role="status">{note}</p> : null;
   const later = () => { const t = Date.now(); saveDismissed(t); setDismissed(t); };
   return (
-    <div className="nudge">
+    <div className="nudge" data-hold={busy || undefined}>
       <span role="status">{note || (copy ? `${n} since your last backup` : `${n} not backed up yet`)}</span>
       <button className="go" disabled={busy} onClick={save}>Save a copy</button>
       <button className="icon" aria-label="Not now" onClick={later}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg></button>
@@ -59,7 +59,7 @@ export function Backup({ logs, runs, copy, onBackUp, onRestore }: Shared & { onR
     setFound(null);
   };
   return (
-    <section ref={box} className="card slim">
+    <section ref={box} className="card slim" data-hold={open || undefined}>
       <button className="fold row" aria-expanded={open} onClick={() => setOpen(!open)}>
         <h2>Backup</h2><span className="quiet">{copy ? `Last copy ${shortDate(copy.at)}` : 'No copy yet'}<Chevron /></span>
       </button>

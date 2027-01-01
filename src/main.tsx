@@ -8,6 +8,7 @@ import { giveFile, unlockSound } from './device';
 import { copyOf, merge, mergeRuns, toFile, type Backup } from './copies';
 import type { Run } from './runs';
 import { addSettings, loadChoice, loadCopy, loadLogs, loadRuns, loadSession, loadSettings, saveCopy, saveLogs, saveRuns, saveSession } from './storage';
+import { keepUpdated } from './update';
 import './style.css';
 
 const ICONS = {
@@ -66,4 +67,5 @@ function App() {
   );
 }
 
+keepUpdated();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

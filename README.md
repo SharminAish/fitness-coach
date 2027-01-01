@@ -3,7 +3,7 @@ Free Home Screen web app. All data stays on the phone.
 
 - `npm run dev` runs it locally, `npm test` runs the tests, `npm run build` makes the hosted version.
 - `npm run preview:page` makes one self-contained file for trying it without hosting.
-- Every change to `main` is tested, built and published by `.github/workflows/deploy.yml`. An installed app shows a new version the second time it is opened.
+- Every change to `main` is tested, built and published by `.github/workflows/deploy.yml`. An installed app updates itself when it is opened or brought back to the screen, but never during a workout (`src/update.ts`).
 
 ## Progress
 - Built and approved: Home screen, tab bar, recovery bars.
