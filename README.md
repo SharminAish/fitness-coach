@@ -1,4 +1,4 @@
-# Fitness coach
+# Workout
 Free Home Screen web app. All data stays on the phone.
 
 - `npm run dev` runs it locally, `npm test` runs the tests, `npm run build` makes the hosted version.

@@ -8,6 +8,7 @@ export interface Settings { mode?: 'full' | 'short'; minutes?: 10 | 15; circuit?
 export interface Backup { savedAt: number; logs: WorkoutLog[]; runs: Run[]; settings: Settings; unreadable: number }
 /** What the last copy held, so the app can tell what is in no copy yet. Copies made before the run log have no runs. */
 export interface LastCopy { at: number; ids: number[]; runs?: number[] }
+// This label stays as it is even though the app is called Workout: changing it would make the app refuse every earlier backup.
 const APP = 'fitness-coach', VERSION = 1;
 export const WEEK = 7 * 24 * 3_600_000;
 
