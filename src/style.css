@@ -14,12 +14,13 @@ h1 { font-size: 27px; line-height: 1.1; font-weight: 400; } h2 { font-size: 16px
 h1 + p { margin-top: 6px; }
 ol, ul { list-style: none; }
 .app { height: 100%; padding-top: max(12px, env(safe-area-inset-top)); max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
-.screen { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.screen { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: max(4px, min(env(safe-area-inset-top), 35px)) 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 .screen > * { flex: none; }
+/* Icons added with the old status bar style keep a blur about 43px tall under the clock, and report a top inset. Only then does the text start below it. */
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.quiet { color: var(--quiet); } .today-line { font-size: 16px; } .small { font-size: 13px; }
+.quiet { color: var(--quiet); } .today-line { font-size: 16px; margin-bottom: -7px; } .small { font-size: 13px; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 0 -6px; }
-.week button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; border-radius: 16px; font-size: 13px; color: var(--quiet); }
+.week button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; border-radius: 16px; font-size: 13px; color: var(--quiet); }
 .week [aria-pressed='true'] { background: var(--surface); color: var(--ink); }
 .week b { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--lead); display: grid; place-items: center; }
 .week .today { color: var(--ink); } .week .today b { border-color: var(--ink); }
@@ -49,7 +50,7 @@ nav { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(-
 nav button { height: 44px; display: grid; place-items: center; color: var(--quiet); } nav [aria-current] { color: var(--accent); }
 nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-.session { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 12px 20px max(20px, env(safe-area-inset-bottom)); }
+.session { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: max(12px, min(env(safe-area-inset-top), 24px)) 20px max(20px, env(safe-area-inset-bottom)); }
 .session > * { flex: none; }
 .top { min-height: 44px; } .top button { min-height: 44px; }
 .fill { flex: 1 1 0 !important; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; }
