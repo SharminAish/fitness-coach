@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { month, progress } from './calendar';
+import { month, progress } from './months';
 import { copyOf, merge, notCopied, readFile, remind, toFile, WEEK } from './copies';
 import type { DayKey } from './library';
 import { circuitsDone, combine, type WorkoutLog } from './plan';
@@ -35,23 +35,23 @@ it('compares best sets whatever the number of sets, without circuits', () => {
 });
 describe('backup', () => {
   const T = at(10).getTime(), logs = [log(at(1), 'fri', [8], 'short'), log(at(4), 'mon'), log(at(5), 'circuit')], settings = { mode: 'short' as const, minutes: 15 as const, circuit: { level: 1, since: 5 } };
-  it('comes back exactly as it was saved', () => expect(readFile(toFile(logs, settings, T))).toEqual({ savedAt: T, logs, settings, unreadable: 0 }));
+  it('comes back exactly as it was saved', () => expect(readFile(toFile(logs, [], settings, T))).toEqual({ savedAt: T, logs, runs: [], settings, unreadable: 0 }));
   it('turns down other files', () => {
-    for (const t of ['', 'hello', '[]', 'null', '{"logs":[]}', toFile(logs, {}, T).replace('"version": 1', '"version": 2')]) expect(typeof readFile(t), t).toBe('string');
+    for (const t of ['', 'hello', '[]', 'null', '{"logs":[]}', toFile(logs, [], {}, T).replace('"version": 1', '"version": 2')]) expect(typeof readFile(t), t).toBe('string');
   });
   it('leaves out damaged workouts and keeps the rest', () => {
     const bad = [{ ...logs[0], key: 'xx' }, { ...logs[0], key: 'toString' }, { ...logs[0], sets: [{ move: 'nope', reps: [1], target: 1 }] }, { ...logs[0], finishedAt: 'x' }, null, { ...logs[2], amrap: { minutes: 3 } }];
-    const r = readFile(toFile([...bad, logs[1]] as WorkoutLog[], { mode: 'odd' } as never, T)); expect(r).toMatchObject({ logs: [logs[1]], unreadable: 6, settings: {} });
+    const r = readFile(toFile([...bad, logs[1]] as WorkoutLog[], [], { mode: 'odd' } as never, T)); expect(r).toMatchObject({ logs: [logs[1]], unreadable: 6, settings: {} });
   });
   it('only adds what is missing, in order', () => {
     const mine = [{ ...logs[1], feel: 'hard' as const }];
     expect(merge(mine, logs)).toEqual([logs[0], mine[0], logs[2]]); expect(merge(logs, logs)).toEqual(logs); expect(merge([], logs)).toEqual(logs);
   });
   it('reminds at most weekly, and only about workouts in no copy', () => {
-    expect([remind([], null, 0, T), remind(logs, null, 0, T), remind(logs, null, T, T + WEEK - 1), remind(logs, null, T, T + WEEK)]).toEqual([false, true, false, true]);
-    const c = copyOf(logs, T); expect(remind(logs, c, 0, T + 2 * WEEK)).toBe(false);
-    const more = [...logs, log(at(11), 'mon')]; expect([notCopied(more, c).length, remind(more, c, 0, T + WEEK - 1), remind(more, c, 0, T + WEEK)]).toEqual([1, false, true]);
-    expect(notCopied(more, copyOf([more[3]], T - 1, c))).toEqual([]);
+    expect([remind([], [], null, 0, T), remind(logs, [], null, 0, T), remind(logs, [], null, T, T + WEEK - 1), remind(logs, [], null, T, T + WEEK)]).toEqual([false, true, false, true]);
+    const c = copyOf(logs, [], T); expect(remind(logs, [], c, 0, T + 2 * WEEK)).toBe(false);
+    const more = [...logs, log(at(11), 'mon')]; expect([notCopied(more, c).length, remind(more, [], c, 0, T + WEEK - 1), remind(more, [], c, 0, T + WEEK)]).toEqual([1, false, true]);
+    expect(notCopied(more, copyOf([more[3]], [], T - 1, c))).toEqual([]);
   });
 });
 describe('a Quick Workout done twice in a day', () => {

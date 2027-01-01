@@ -3,6 +3,7 @@ import { movesFor, type Mode, type WorkoutLog } from './plan';
 import type { Choice, Minutes } from './amrap';
 import type { Session } from './session';
 import type { LastCopy, Settings } from './copies';
+import { isRun, type Draft, type Run } from './runs';
 
 // Everything stays on this device. Storage can be blocked or damaged, so every read has a safe fallback.
 function read(key: string): any {
@@ -47,3 +48,9 @@ export function addSettings(s: Settings) {
   if (s.minutes && !mine.minutes) saveMinutes(s.minutes);
   if (s.circuit && !mine.circuit) saveChoice(s.circuit);
 }
+
+export function loadRuns(): Run[] { const v = read('coach.runs'); return Array.isArray(v) ? v.filter(isRun) : []; }
+export const saveRuns = (r: Run[]) => write('coach.runs', r);
+/** A half-typed run is kept, so closing the window by accident loses nothing. */
+export function loadDraft(): Draft | null { const v = read('coach.runDraft'); return v && ['day', 'time', 'dist', 'bpm'].every((k) => typeof v[k] === 'string') && typeof v.whole === 'boolean' ? v : null; }
+export const saveDraft = (d: Draft | null) => write('coach.runDraft', d);

@@ -1,13 +1,14 @@
 import { DAYS, LIBRARY, TONES, type DayKey } from './library';
 import type { MoveName } from './motion';
 import { week, type WorkoutLog } from './plan';
+import { dayOf, type Run } from './runs';
 
-export interface Cell { date: number; logs: WorkoutLog[]; tone?: string; missed?: DayKey; today: boolean; later: boolean }
+export interface Cell { date: number; logs: WorkoutLog[]; runs: Run[]; tone?: string; missed?: DayKey; today: boolean; later: boolean }
 export interface Month { blanks: number; cells: Cell[]; done: number; planned: number; extra: number; circuits: number }
 export const toneOf = (key: DayKey) => TONES[DAYS[key].focus[0]].tone;
 
 /** One month of the calendar. Missed days follow the same rules as the week on Home. */
-export function month(year: number, m: number, logs: WorkoutLog[], now: Date): Month {
+export function month(year: number, m: number, logs: WorkoutLog[], now: Date, runs: Run[] = []): Month {
   const count = new Date(year, m + 1, 0).getDate(), blanks = new Date(year, m, 1).getDay(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const thisSunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay()).getTime();
   const out: Month = { blanks, cells: [], done: 0, planned: 0, extra: 0, circuits: 0 };
@@ -23,7 +24,7 @@ export function month(year: number, m: number, logs: WorkoutLog[], now: Date): M
       const bonus = on.filter((l) => !counted.includes(l));
       out.done += counted.length; out.planned += counted.length + (missed ? 1 : 0);
       out.extra += bonus.length; out.circuits += bonus.filter((l) => l.key === 'circuit').length;
-      out.cells.push({ date: d.getDate(), logs: on, tone: day?.log && toneOf(day.log.key), missed, today: d.getTime() === today, later: d.getTime() > today });
+      out.cells.push({ date: d.getDate(), logs: on, runs: runs.filter((r) => r.day === dayOf(d)), tone: day?.log && toneOf(day.log.key), missed, today: d.getTime() === today, later: d.getTime() > today });
     }
   }
   return out;

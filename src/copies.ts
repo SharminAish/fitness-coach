@@ -1,12 +1,13 @@
 import { DAYS, LIBRARY } from './library';
 import type { SetLog, WorkoutLog } from './plan';
 import type { Choice, Score } from './amrap';
+import { inOrder, isRun, type Run } from './runs';
 
-// A backup is one plain text file with every saved workout and the few choices the app remembers.
+// A backup is one plain text file with every saved workout and run, and the few choices the app remembers.
 export interface Settings { mode?: 'full' | 'short'; minutes?: 10 | 15; circuit?: Choice }
-export interface Backup { savedAt: number; logs: WorkoutLog[]; settings: Settings; unreadable: number }
-/** What the last copy held, so the app can tell which workouts are in no copy yet. */
-export interface LastCopy { at: number; ids: number[] }
+export interface Backup { savedAt: number; logs: WorkoutLog[]; runs: Run[]; settings: Settings; unreadable: number }
+/** What the last copy held, so the app can tell what is in no copy yet. Copies made before the run log have no runs. */
+export interface LastCopy { at: number; ids: number[]; runs?: number[] }
 const APP = 'fitness-coach', VERSION = 1;
 export const WEEK = 7 * 24 * 3_600_000;
 
@@ -22,7 +23,7 @@ export const isLog = (l: any): l is WorkoutLog =>
   [null, 'easy', 'right', 'hard'].includes(l.feel) && Array.isArray(l.muscles) && Array.isArray(l.sets) && l.sets.every(isSet) &&
   (l.amrap === undefined || isScore(l.amrap)) && (l.sets.length > 0 || l.amrap !== undefined);
 
-export const toFile = (logs: WorkoutLog[], settings: Settings, now: number) => JSON.stringify({ app: APP, version: VERSION, savedAt: now, settings, logs }, null, 1);
+export const toFile = (logs: WorkoutLog[], runs: Run[], settings: Settings, now: number) => JSON.stringify({ app: APP, version: VERSION, savedAt: now, settings, logs, runs }, null, 1);
 
 /** Reads a chosen file. Returns a sentence to show instead if it can't be used. */
 export function readFile(text: string): Backup | string {
@@ -30,8 +31,8 @@ export function readFile(text: string): Backup | string {
   try { v = JSON.parse(text); } catch { v = null; }
   if (v?.app !== APP || !Array.isArray(v.logs) || !num(v.savedAt, 1) || v.savedAt > 8e15) return "That file isn't a backup from this app. Nothing was changed.";
   if (v.version !== VERSION) return 'That backup is from a newer version of the app. Close the app, open it again twice, then retry.';
-  const s = v.settings ?? {}, logs = v.logs.filter(isLog);
-  return { savedAt: v.savedAt, logs, unreadable: v.logs.length - logs.length, settings: {
+  const s = v.settings ?? {}, logs = v.logs.filter(isLog), all = Array.isArray(v.runs) ? v.runs : [], runs = all.filter(isRun);
+  return { savedAt: v.savedAt, logs, runs, unreadable: v.logs.length - logs.length + all.length - runs.length, settings: {
     mode: s.mode === 'full' || s.mode === 'short' ? s.mode : undefined, minutes: s.minutes === 10 || s.minutes === 15 ? s.minutes : undefined, circuit: isChoice(s.circuit) ? s.circuit : undefined } };
 }
 
@@ -41,7 +42,12 @@ export function merge(mine: WorkoutLog[], theirs: WorkoutLog[]): WorkoutLog[] {
   return [...mine, ...add].sort((a, b) => id(a) - id(b));
 }
 
-export const copyOf = (logs: WorkoutLog[], at: number, before?: LastCopy | null): LastCopy => ({ at: Math.max(at, before?.at ?? 0), ids: [...new Set([...(before?.ids ?? []), ...logs.map(id)])] });
+export const mergeRuns = (mine: Run[], theirs: Run[]) => { const have = new Set(mine.map((r) => r.id)); return inOrder([...mine, ...theirs.filter((r) => !have.has(r.id) && have.add(r.id))]); };
+
+// A run is known by when it was last changed, so an edited run counts as not copied yet.
+export const copyOf = (logs: WorkoutLog[], runs: Run[], at: number, before?: LastCopy | null): LastCopy => ({ at: Math.max(at, before?.at ?? 0),
+  ids: [...new Set([...(before?.ids ?? []), ...logs.map(id)])], runs: [...new Set([...(before?.runs ?? []), ...runs.map((r) => r.changed)])] });
 export const notCopied = (logs: WorkoutLog[], last: LastCopy | null) => logs.filter((l) => !last?.ids.includes(id(l)));
-/** At most one reminder a week, and only when there is a workout that no copy has. */
-export const remind = (logs: WorkoutLog[], last: LastCopy | null, dismissedAt: number, now: number) => notCopied(logs, last).length > 0 && now - Math.max(last?.at ?? 0, dismissedAt) >= WEEK;
+export const runsNotCopied = (runs: Run[], last: LastCopy | null) => runs.filter((r) => !last?.runs?.includes(r.changed));
+/** At most one reminder a week, and only when something is in no copy. */
+export const remind = (logs: WorkoutLog[], runs: Run[], last: LastCopy | null, dismissedAt: number, now: number) => notCopied(logs, last).length + runsNotCopied(runs, last).length > 0 && now - Math.max(last?.at ?? 0, dismissedAt) >= WEEK;

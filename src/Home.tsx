@@ -6,14 +6,16 @@ import { circuitsDone, combine, dose, MINUTES, movesFor, musclesOf, queue, targe
 import { recovery } from './recovery';
 import type { LastCopy } from './copies';
 import { Reminder } from './Backup';
+import { RunLog } from './RunLog';
+import type { Run } from './runs';
 import { describe, describeLog, lastLike, MOVES, repsLabel, repsText, suggest, type Minutes } from './amrap';
 import { loadChoice, loadMinutes, loadMode, saveChoice, saveMinutes, saveMode } from './storage';
 
 const Dot = ({ muscle }: { muscle: Muscle }) => <i className="dot" style={{ background: TONES[muscle].tone }} />;
 
-interface Props { now: Date; logs: WorkoutLog[]; justFinished: boolean; copy: LastCopy | null; onBackUp: () => Promise<boolean>; onStart: (key: DayKey, mode: Mode, minutes: Minutes) => void }
+interface Props { now: Date; logs: WorkoutLog[]; runs: Run[]; onRuns: (r: Run[]) => boolean; justFinished: boolean; copy: LastCopy | null; onBackUp: () => Promise<boolean>; onStart: (key: DayKey, mode: Mode, minutes: Minutes) => void }
 
-export function Home({ now, logs, justFinished, copy, onBackUp, onStart }: Props) {
+export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, onStart }: Props) {
   const today = now.getDay();
   const [mode, setMode] = useState<Mode>(loadMode);
   const [minutes, setMinutes] = useState<Minutes>(loadMinutes);
@@ -37,6 +39,7 @@ export function Home({ now, logs, justFinished, copy, onBackUp, onStart }: Props
     <main className="screen">
       <header className="row today-line">
         <span>{now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+        <RunLog now={now} runs={runs} onRuns={onRuns} />
       </header>
       <div className="week">
         {days.map((d) => (
@@ -48,7 +51,7 @@ export function Home({ now, logs, justFinished, copy, onBackUp, onStart }: Props
           </button>
         ))}
       </div>
-      <Reminder now={now} logs={logs} copy={copy} onBackUp={onBackUp} />
+      <Reminder now={now} logs={logs} runs={runs} copy={copy} onBackUp={onBackUp} />
       <section className="card">
         {/* The key starts the figure afresh when the exercise changes. */}
         {shown && <div className="pin"><Stage key={shown} move={shown} label={LIBRARY[shown].name} stage={TONES[LIBRARY[shown].muscle].stage} /></div>}
