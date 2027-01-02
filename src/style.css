@@ -60,7 +60,7 @@ p + h1 { margin-top: 2px; }
 .recovery { scroll-margin-bottom: 16px; }
 /* Sideways swipes turn the figure; up and down still scrolls the page. */
 .body canvas { display: block; width: 100%; height: 330px; touch-action: pan-y; cursor: grab; border-radius: 16px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .body canvas:focus-visible { outline: 2px solid var(--accent); }
-.groups { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0 4px; } .groups .dot { width: 14px; height: 14px; } .groups button { min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 9px; border-radius: 12px; color: var(--quiet); } .groups [aria-pressed='true'] { background: var(--surface); color: var(--ink); }
+.groups { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0 4px; } .groups .dot { width: 11px; height: 11px; } .groups button { min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border-radius: 12px; color: var(--quiet); } .groups [aria-pressed='true'] { background: var(--surface); color: var(--ink); }
 .ready { min-height: 64px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); } .ready .outline { height: 44px; padding: 0 16px; flex: none; } .ready [aria-pressed='true'] { background: var(--sand); border-color: var(--sand); color: var(--bg); }
 /* Tucked down toward the home indicator, but not under it. */
 nav { border-top: 1px solid var(--line); padding: 0 20px max(4px, calc(env(safe-area-inset-bottom) - 14px)); }
