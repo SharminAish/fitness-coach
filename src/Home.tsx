@@ -2,12 +2,12 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Stage } from './Figure';
 import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
 import type { MoveName } from './motion';
-import { circuitsDone, combine, dose, movesFor, musclesOf, queue, target, trainedYesterday, week, type Mode, type WorkoutLog } from './plan';
+import { circuitsDone, combine, dose, movesFor, musclesOf, target, trainedYesterday, upcoming, week, type Mode, type WorkoutLog } from './plan';
 import { RecoveryPanel } from './Recovery';
 import { asName, type LastCopy } from './copies';
 import { Reminder } from './Backup';
-import { RunLog } from './RunLog';
-import { dayOf, type Run } from './runs';
+import { RunLog, Runner, type View } from './RunLog';
+import { dayOf, length, miles, type Run } from './runs';
 import { Chevron } from './bits';
 import { describe, describeLog, lastLike, MOVES, repsLabel, repsText, suggest, type Minutes } from './amrap';
 import { loadChoice, loadMinutes, loadMode, loadName, saveChoice, saveMinutes, saveMode, saveName } from './storage';
@@ -39,19 +39,22 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
   useEffect(() => show(today), [today]);
 
   const days = week(now, combine(logs)), day = days[sel], circuit = borrowed === 'circuit' || (day.key === 'circuit' && !!borrowed);
-  const key = circuit ? 'circuit' : day.key ?? (borrowed ? queue(logs)[0] : undefined), log = borrowed ? undefined : day.log;
+  const key = circuit ? 'circuit' : day.key, log = borrowed ? undefined : day.log;
   const canStart = !!key && !log; // any day's workout can be started today
   const moves = log ? log.sets.map((x) => x.move) : key ? movesFor(key, mode) : [], shown = picked && moves.includes(picked) ? picked : moves[0];
+  const runsOn = (i: number) => { const d = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - today + i)); return runs.filter((r) => r.day === d); }, ran = (i: number) => runsOn(i).length > 0;
   // The week above already shows which day this is, so only say what it can't.
-  const note = circuit ? `Optional, about ${minutes + 5} min` : log ? ['Done', circuitsDone(log)].filter(Boolean).join(', ') : borrowed ? '' : day.movedFrom ? `Moved from ${day.movedFrom}` : day.skipped ? 'Skipped' : '';
-  const ran = (i: number) => { const d = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - today + i)); return runs.some((r) => r.day === d); };
+  const note = circuit ? `Optional, about ${minutes + 5} min` : log ? ['Done', circuitsDone(log)].filter(Boolean).join(', ') : borrowed ? '' : day.movedFrom ? `Moved from ${day.movedFrom}` : day.skipped ? 'Skipped' : key ? '' : runsOn(sel).map((r) => `Ran ${miles(r)} mi in ${length(r.secs)}`).join(', ');
+  const [runView, setRunView] = useState<View | null>(null), logRun = () => setRunView({ at: 'form' });
+  const then = upcoming(now, logs), again = borrowed && day.log;
   const pick = (m: Mode) => { setMode(m); saveMode(m); };
 
   return (
     <main className="screen">
       <header className="row today-line">
         <div><Greeting /><p className="quiet small">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p></div>
-        <RunLog now={now} logs={logs} runs={runs} onRuns={onRuns} />
+        <Runner className="icon tool" onClick={logRun} />
+        <RunLog now={now} logs={logs} runs={runs} onRuns={onRuns} view={runView} onView={setRunView} />
       </header>
       <div className="week">
         {days.map((d) => (
@@ -69,9 +72,9 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
         {shown && <Stage key={shown} move={shown} label={LIBRARY[shown].name} stage={TONES[LIBRARY[shown].muscle].stage} />}
         <div>
           {note && <p className="quiet">{note}</p>}
-          <h1>{key ? DAYS[key].title : 'Rest day'}</h1>
+          <h1>{key ? DAYS[key].title : 'Rest Day'}</h1>
           {key ? <p className="chips">{musclesOf(moves).map((m) => <span key={m}><Dot muscle={m} />{m}</span>)}</p>
-            : <p className="quiet">{sel === 2 || sel === 4 ? 'No weights. Easy cardio will go here later.' : 'Nothing planned.'}</p>}
+            : sel >= today && <p className="quiet">Optional</p>}
         </div>
         {canStart && <>
           {circuit ? <>
@@ -88,12 +91,15 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
           </div>}
           {!circuit && trainedYesterday(now, logs) && <p className="quiet">You trained yesterday, so Quick Workout is a good pick today.</p>}
         </>}
-        <div className="split">
-          {circuit ? <button className="outline" onClick={() => show(sel)}>Back</button>
-            : key !== 'circuit' && <button className="outline" onClick={() => { setBorrowed('circuit'); setPicked(null); }}>{DAYS.circuit.title}</button>}
+        {log ? <div className="row after">
+          <p>Next: {then.day}, {DAYS[then.key].title}</p>
+          <button className="outline" onClick={() => setBorrowed('day')}>Do it again</button>
+        </div> : (key || sel >= today) && <div className="split">
+          {circuit || again ? <button className="outline" onClick={() => show(sel)}>Back</button>
+            : <button className="outline" onClick={() => { setBorrowed('circuit'); setPicked(null); }}>{DAYS.circuit.title}</button>}
           {canStart ? <button className="primary" onClick={() => onStart(key, circuit ? 'short' : mode, minutes)}>Start</button>
-            : (key || day.today) && <button className="outline" onClick={() => setBorrowed('day')}>{log ? 'Do it again' : 'Work out today'}</button>}
-        </div>
+            : <Runner className="outline" onClick={logRun} />}
+        </div>}
         {key && <div className="moveset">
           <button className="fold row" aria-expanded={listed} onClick={() => setListed(!listed)}><h2>{day.today || borrowed ? 'Today' : day.long}'s Workout</h2><Chevron /></button>
           {listed && <>

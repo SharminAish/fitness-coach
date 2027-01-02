@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { motion, type LooseMove, type MoveName } from './motion';
 import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
-import { dose, lastSets, movesFor, musclesOf, target, trainedYesterday, week, type Feel, type WorkoutLog } from './plan';
+import { dose, lastSets, movesFor, musclesOf, target, trainedYesterday, upcoming, week, type Feel, type WorkoutLog } from './plan';
 import { begin, position, reduce, remaining, reopen, toLog, type Action, type Session } from './session';
 import { LOOSE } from './warmup';
 import { describe as say, describeLog, lastLike, suggest, type Minutes } from './amrap';
@@ -212,4 +212,25 @@ it('loops every move without a jump or a broken number', () => {
     expect(JSON.stringify(steps)).not.toMatch(/NaN|null/);
     expect(new Set(steps.map((x) => JSON.stringify(x))).size).toBeGreaterThan(5); // it really moves
   }
+});
+
+describe('what comes next', () => {
+  // Dec 28 2026 is a Monday.
+  const next = (now: Date, logs: WorkoutLog[]) => { const n = upcoming(now, logs); return `${n.day} ${n.key}`; };
+  const circuit = (d: Date) => log(d, 'circuit');
+  it('names the next planned workout', () => {
+    expect(next(at(28), [])).toBe('Today mon');
+    expect(next(at(28, 20), [log(at(28))])).toBe('Wednesday wed');
+    expect(next(at(29, 20), [log(at(28)), circuit(at(29))])).toBe('Wednesday wed');
+    expect(next(at(30, 20), [log(at(28)), log(at(30), 'wed')])).toBe('Friday fri');
+  });
+  it('goes on to next week after the last one', () => {
+    expect(next(at(32, 20), [log(at(28)), log(at(30), 'wed'), log(at(32), 'fri')])).toBe('Monday mon');
+    expect(next(at(33, 20), [log(at(30), 'wed'), log(at(33), 'fri')])).toBe('Monday mon');
+  });
+  it('leaves out one done early, and counts a missed one as today', () => {
+    expect(next(at(29, 20), [log(at(28)), log(at(29), 'wed')])).toBe('Friday fri');
+    expect(next(at(29), [log(at(25), 'fri')])).toBe('Today mon');
+  });
+  it('a circuit in place of the day\'s workout moves on too', () => expect(next(at(28, 20), [circuit(at(28))])).toBe('Wednesday wed'));
 });

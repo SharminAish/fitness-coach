@@ -4,21 +4,23 @@ import { combine, type WorkoutLog } from './plan';
 import { blank, dateOf, dayOf, digits, length, miles, pace, paceOf, problem, put, showDist, showTime, toDraft, toRun, type Draft, type Run } from './runs';
 import { loadDraft, saveDraft } from './storage';
 
-interface Props { now: Date; logs: WorkoutLog[]; runs: Run[]; onRuns: (r: Run[]) => boolean }
-type View = { at: 'form'; edit?: Run } | { at: 'calendar'; day?: string };
+interface Props { now: Date; logs: WorkoutLog[]; runs: Run[]; onRuns: (r: Run[]) => boolean; view: View | null; onView: (v: View | null) => void }
+export type View = { at: 'form'; edit?: Run } | { at: 'calendar'; day?: string };
 
 const Icon = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) =>
   <button className="icon" aria-label={label} onClick={onClick}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d={d} /></svg></button>;
 const CAL = 'M7 5.5h10a3 3 0 0 1 3 3V17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8.5a3 3 0 0 1 3-3zM4 10h16M8.5 3.5v4M15.5 3.5v4', PLUS = 'M12 5.5v13M5.5 12h13', CLOSE = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
 
-/** The running figure on Home, and the window it opens. */
-export function RunLog({ now, logs, runs, onRuns }: Props) {
-  const [view, setView] = useState<View | null>(null);
+/** The running figure. */
+export const Runner = ({ className, onClick }: { className: string; onClick: () => void }) =>
+  <button className={className} aria-label="Log a run" onClick={onClick}>
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="15.6" cy="4.4" r="1.9" /><path d="M13.6 8.2 11 14l4 2.4-1.2 4.9M11 14l-2 4-4.6.2M13.6 8.2l2.6 3.3 3.3-.7M13.6 8.2 9.4 8.4l-2 3.2" /></svg>
+  </button>;
+
+/** The window that the running figure opens. */
+export function RunLog({ now, logs, runs, onRuns, view, onView: setView }: Props) {
   const close = () => setView(null);
   return <>
-    <button className="icon tool" aria-label="Log a run" onClick={() => setView({ at: 'form' })}>
-      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="15.6" cy="4.4" r="1.9" /><path d="M13.6 8.2 11 14l4 2.4-1.2 4.9M11 14l-2 4-4.6.2M13.6 8.2l2.6 3.3 3.3-.7M13.6 8.2 9.4 8.4l-2 3.2" /></svg>
-    </button>
     {view?.at === 'form' && <Window key={view.edit?.id ?? 'new'} title={view.edit ? 'Edit run' : 'Log a run'} onClose={close} tools={<Icon label="See your runs" d={CAL} onClick={() => setView({ at: 'calendar' })} />}>
       <Form now={now} edit={view.edit} onSave={(r) => { const ok = onRuns(put(runs, r)); if (ok) setView({ at: 'calendar', day: r.day }); return ok; }}
         onDelete={() => { if (onRuns(runs.filter((r) => r.id !== view.edit!.id))) setView({ at: 'calendar', day: view.edit!.day }); }} />

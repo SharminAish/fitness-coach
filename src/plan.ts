@@ -61,12 +61,6 @@ export function circuitsDone(l: WorkoutLog): string | undefined {
   return n ? `${n} circuit${n === 1 ? '' : 's'}` : 'Part of a circuit';
 }
 
-/** The three workouts, longest-waiting first. Used to suggest one for an extra workout on a rest day. */
-export function queue(logs: WorkoutLog[]): DayKey[] {
-  const last = (k: DayKey) => Math.max(0, ...logs.filter((l) => l.key === k).map((l) => l.finishedAt));
-  return [...ORDER].sort((a, b) => last(a) - last(b) || ORDER.indexOf(a) - ORDER.indexOf(b));
-}
-
 /**
  * This week, Sunday to Saturday. Each workout has its own day. If it's missed it can be done the next day,
  * then it's skipped, and the other days never move. Friday's extra day is Saturday. Sunday stays free.
@@ -94,6 +88,13 @@ export function week(now: Date, logs: WorkoutLog[], over = false): Day[] {
     else if (started && !days[slot].log) Object.assign(days[slot], { key, skipped: true });
   });
   return days;
+}
+
+/** The next planned workout that isn't done yet: today's, one later this week, or next week's first. */
+export function upcoming(now: Date, logs: WorkoutLog[]): { day: string; key: DayKey } {
+  const open = (d: Day) => d.key && !d.log && !d.skipped, left = week(now, logs).find((d) => d.index >= now.getDay() && open(d));
+  const d = left ?? week(addDays(now, 7 - now.getDay()), logs).find(open)!;
+  return { day: left?.today ? 'Today' : d.long, key: d.key! };
 }
 
 /** True if a workout was logged the day before, when a shorter one is easier on the joints. */

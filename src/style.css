@@ -51,6 +51,8 @@ p + h1 { margin-top: 2px; }
 .outline { height: 48px; border-radius: 14px; border: 1px solid var(--edge); }
 .list li { border-bottom: 1px solid var(--line); } .list li > * { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; text-align: left; } .list span:nth-child(2) { flex: 1; }
 .list [aria-pressed='true'] span:nth-child(2) { color: var(--accent); }
+.split svg { display: block; margin: 0 auto; color: var(--sand); }
+.after { margin: -2px 0; } .after .outline { height: 36px; padding: 0 12px; border-radius: 12px; flex: none; font-size: 13px; color: var(--quiet); position: relative; } .after .outline::after { content: ''; position: absolute; inset: -5px; } /* small to look at, still easy to hit */
 .moveset { margin: -6px 0 -12px; } .moveset .list { margin-bottom: 12px; }
 .fold { width: 100%; min-height: 44px; text-align: left; } .fold span { display: flex; align-items: center; gap: 8px; }
 .fold svg { transition: transform .2s; } .fold[aria-expanded='true'] svg { transform: rotate(180deg); }
@@ -139,7 +141,7 @@ nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke
 .detail .edit { min-height: 44px; margin: -6px 0 -8px -18px; color: var(--accent); } .count-edit { display: flex; align-items: center; justify-content: center; gap: 18px; color: var(--ink); padding: 4px 0; } .count-edit button { width: 44px; height: 44px; border-radius: 50%; background: var(--raised); font-size: 20px; } .count-edit button:disabled { opacity: .35; } .count-edit span { min-width: 76px; text-align: center; } .detail .primary, .detail .outline { height: 48px; } .detail .outline { color: var(--ink); }
 
 /* The run log. */
-.tool { margin: -10px -13px -10px 0; color: var(--sand); } .today-line .icon svg, .window .icon svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tool { margin: -10px -13px -10px 0; color: var(--sand); } .today-line .icon svg, .split svg, .window .icon svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .window { border: 0; background: none; color: inherit; width: 100%; max-width: 480px; max-height: none; height: 100%; margin: 0 auto; padding: max(40px, calc(env(safe-area-inset-top) + 34px)) 16px 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .window::backdrop { background: rgba(10, 6, 4, .66); } .window .card { box-shadow: 0 18px 50px rgba(0, 0, 0, .45); font-size: 14.5px; } .window h1 { font-size: 24px; outline: none; }
 .bar-top { margin: -6px -12px -4px 0; } .bar-top .row { gap: 0; }
