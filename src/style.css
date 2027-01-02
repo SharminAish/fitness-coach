@@ -121,6 +121,7 @@ nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke
 /* History. */
 .chev { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; color: var(--quiet); transition: transform .2s; } [aria-expanded='true'] > .chev { transform: rotate(180deg); }
 .tight { gap: 10px; } .mid { text-align: center; } .rule { border-top: 1px solid var(--line); padding-top: 12px; }
+.picked { margin: 2px -12px 0; padding: 12px 12px 2px; border-radius: 16px; background: #422f27; } .picked .rule { border: 0; padding: 0; } .picked + .book { border: 0; }
 .book { padding-top: 2px; margin-bottom: -8px; } .book h2 { font-size: 17px; }
 .months { margin: -8px -10px -6px -12px; } .months .row { gap: 0; } .months h2 { font-size: 18px; } .icon:disabled { opacity: .3; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; }

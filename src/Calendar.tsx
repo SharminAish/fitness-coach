@@ -72,7 +72,7 @@ export function Calendar({ now, logs, runs, runDay, start, onCircuits, fewest }:
         {!day.logs.length && day.missed && <p className="only">{DAYS[day.missed].title}, missed</p>}
         {!busy(day) && !day.missed && <p className="only">Nothing logged</p>}
       </div> : <>
-        {day && entry(day)}
+        {day && <div className="picked">{entry(day)}</div>}
         {/* The month as a list, newest day first. It opens below the tapped day, so that day never moves. */}
         <div className="rule book"><button className="fold row" aria-expanded={book} disabled={!total} onClick={() => setBook(!book)}><h2>Logbook</h2><span>{total || (logs.length + runs.length ? 'Nothing this month' : 'Nothing yet')}{total && <Chevron />}</span></button></div>
         {book && active.map(entry)}
