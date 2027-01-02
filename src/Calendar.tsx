@@ -60,7 +60,7 @@ export function Calendar({ now, logs, runs, runDay, start, onCircuits, fewest }:
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="quiet small" aria-hidden="true">{d}</span>)}
         {Array.from({ length: data.blanks }, (_, k) => <span key={'b' + k} />)}
         {data.cells.map((c) => (
-          <button key={c.date} disabled={c.later} className={[c.today && 'now', c.tone && 'on', c.missed && 'miss', c.runs.length && 'ran'].filter(Boolean).join(' ')} style={{ '--tone': c.tone } as CSSProperties} aria-pressed={!book && c === day} onClick={() => { setPicked(c.date); setBook(false); }}
+          <button key={c.date} disabled={c.later} className={[c.today && 'now', c.tone && 'on', c.missed && 'miss', c.runs.length && 'ran'].filter(Boolean).join(' ')} style={{ '--tone': c.tone } as CSSProperties} aria-pressed={c === day} onClick={() => setPicked(c.date)}
             aria-label={`${new Date(at.y, at.m, c.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${c.logs.map((l) => `, ${DAYS[l.key].title}`).join('')}${c.runs.length ? `, ${many(c.runs.length, 'run')}` : ''}${c.missed ? `, missed ${DAYS[c.missed].title}` : ''}`}><b>{c.date}{c.runs.length > 0 && <i />}</b></button>
         ))}
       </div>
@@ -72,9 +72,10 @@ export function Calendar({ now, logs, runs, runDay, start, onCircuits, fewest }:
         {!day.logs.length && day.missed && <p className="only">{DAYS[day.missed].title}, missed</p>}
         {!busy(day) && !day.missed && <p className="only">Nothing logged</p>}
       </div> : <>
-        {/* The month as a list, newest day first. Closed, it leaves only the tapped day; tapping a day closes it. */}
+        {day && entry(day)}
+        {/* The month as a list, newest day first. It opens below the tapped day, so that day never moves. */}
         <div className="rule book"><button className="fold row" aria-expanded={book} disabled={!total} onClick={() => setBook(!book)}><h2>Logbook</h2><span>{total || (logs.length + runs.length ? 'Nothing this month' : 'Nothing yet')}{total && <Chevron />}</span></button></div>
-        {book && total ? active.map(entry) : day && entry(day)}
+        {book && active.map(entry)}
       </>}
     </>}
   </>;
