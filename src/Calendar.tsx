@@ -22,14 +22,17 @@ interface Props {
 /** The month, with the whole year one tap away. History and the run window share it. */
 export function Calendar({ now, logs, runs, runDay, start, onCircuits, fewest }: Props) {
   const open = start ? dateOf(start) : now;
-  const [at, setAt] = useState({ y: open.getFullYear(), m: open.getMonth() }), [yearOpen, setYearOpen] = useState(false), [picked, setPicked] = useState<number | null>(start ? open.getDate() : null);
+  const [at, setAt] = useState({ y: open.getFullYear(), m: open.getMonth() }), [yearOpen, setYearOpen] = useState(false), [book, setBook] = useState(false), [picked, setPicked] = useState<number | null>(start ? open.getDate() : null);
   const index = at.y * 12 + at.m, monthOf = (d: Date) => d.getFullYear() * 12 + d.getMonth(), to = monthOf(now);
   const from = Math.min(to, ...logs.slice(0, 1).map((l) => monthOf(new Date(l.finishedAt))), ...runs.slice(0, 1).map((r) => monthOf(dateOf(r.day))));
   const go = (i: number) => { setAt({ y: Math.floor(i / 12), m: i % 12 }); setPicked(null); };
   const turn = (by: number) => (yearOpen ? go(Math.min(to, Math.max(from, index + 12 * by))) : go(index + by));
-  const data = month(at.y, at.m, logs, now, runs), count = data.cells.reduce((n, c) => n + c.runs.length, 0), busy = (c: Cell) => c.logs.length + c.runs.length > 0;
+  const data = month(at.y, at.m, logs, now, runs), busy = (c: Cell) => c.logs.length + c.runs.length > 0;
   // Opens on the latest active day of the month, until another day is tapped.
-  const day = data.cells.find((c) => c.date === (picked ?? data.cells.filter((c) => (runDay ? c.runs.length > 0 : busy(c))).at(-1)?.date)), title = day && new Date(at.y, at.m, day.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const day = data.cells.find((c) => c.date === (picked ?? data.cells.filter((c) => (runDay ? c.runs.length > 0 : busy(c))).at(-1)?.date)), titleOf = (c: Cell) => new Date(at.y, at.m, c.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const active = data.cells.filter(busy).reverse(), sum = (k: 'logs' | 'runs') => active.reduce((n, c) => n + c[k].length, 0);
+  const total = [sum('logs') && many(sum('logs'), 'workout'), sum('runs') && many(sum('runs'), 'run')].filter(Boolean).join(', ');
+  const entry = (c: Cell) => <Day key={`${index}-${c.date}`} title={titleOf(c)} logs={c.logs} runs={c.runs} onCircuits={onCircuits} fewest={fewest} missed={c.missed && DAYS[c.missed].title} />;
   const legend = <p className="legend quiet small"><span><span className="trio">{(['mon', 'wed', 'fri', 'circuit'] as const).map((k) => <i key={k} className="dot" style={{ background: toneOf(k) }} />)}</span>Workout</span><span><i className="dot ran" />Cardio</span><span><i className="dot hollow" />Missed</span></p>;
   return <>
     <div className="row months">
@@ -57,29 +60,24 @@ export function Calendar({ now, logs, runs, runDay, start, onCircuits, fewest }:
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <span key={i} className="quiet small" aria-hidden="true">{d}</span>)}
         {Array.from({ length: data.blanks }, (_, k) => <span key={'b' + k} />)}
         {data.cells.map((c) => (
-          <button key={c.date} disabled={c.later} className={[c.today && 'now', c.tone && 'on', c.missed && 'miss', c.runs.length && 'ran'].filter(Boolean).join(' ')} style={{ '--tone': c.tone } as CSSProperties} aria-pressed={c === day} onClick={() => setPicked(c.date)}
+          <button key={c.date} disabled={c.later} className={[c.today && 'now', c.tone && 'on', c.missed && 'miss', c.runs.length && 'ran'].filter(Boolean).join(' ')} style={{ '--tone': c.tone } as CSSProperties} aria-pressed={!book && c === day} onClick={() => { setPicked(c.date); setBook(false); }}
             aria-label={`${new Date(at.y, at.m, c.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${c.logs.map((l) => `, ${DAYS[l.key].title}`).join('')}${c.runs.length ? `, ${many(c.runs.length, 'run')}` : ''}${c.missed ? `, missed ${DAYS[c.missed].title}` : ''}`}><b>{c.date}{c.runs.length > 0 && <i />}</b></button>
         ))}
       </div>
       {legend}
       {runDay ? day && <div className="rule">
-        <p className="quiet small">{title}</p>
+        <p className="quiet small">{titleOf(day)}</p>
         {runDay(day.runs)}
         {day.logs.map((l) => <p key={l.finishedAt} className="row did"><span><i className="dot" style={{ background: toneOf(l.key) }} />{DAYS[l.key].title}</span><span className="quiet">{about(l)}</span></p>)}
         {!day.logs.length && day.missed && <p className="only">{DAYS[day.missed].title}, missed</p>}
         {!busy(day) && !day.missed && <p className="only">Nothing logged</p>}
       </div> : <>
-        <Sum done={data.done} planned={data.planned} extra={data.extra} circuits={data.circuits} runs={count} any={logs.length > 0} />
-        {day && <Day key={`${index}-${day.date}`} title={title!} logs={day.logs} runs={day.runs} onCircuits={onCircuits} fewest={fewest} missed={day.missed && DAYS[day.missed].title} />}
+        {/* The month as a list, newest day first. Closed, it leaves only the tapped day; tapping a day closes it. */}
+        <div className="rule book"><button className="fold row" aria-expanded={book} disabled={!total} onClick={() => setBook(!book)}><h2>Logbook</h2><span>{total || (logs.length + runs.length ? 'Nothing this month' : 'Nothing yet')}{total && <Chevron />}</span></button></div>
+        {book && total ? active.map(entry) : day && entry(day)}
       </>}
     </>}
   </>;
-}
-
-/** "11 of 13 planned workouts done, plus 2 AMRAP Circuits and 6 runs" */
-function Sum({ done, planned, extra, circuits, runs, any }: { done: number; planned: number; extra: number; circuits: number; runs: number; any: boolean }) {
-  const more = [extra && many(extra, circuits === extra ? DAYS.circuit.title : 'extra workout'), runs && many(runs, 'run')].filter(Boolean).join(' and ');
-  return <p className="rule">{planned > 0 && <><b>{done} of {planned}</b> planned workout{planned === 1 ? '' : 's'} done{more && ', plus '}</>}{more}{!planned && !more && (any ? 'Nothing logged this month.' : 'Your workouts will show up here.')}</p>;
 }
 
 const FELT = { easy: 'Felt too easy', right: 'Felt about right', hard: 'Felt too hard' };
