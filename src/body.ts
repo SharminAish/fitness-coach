@@ -6,7 +6,7 @@ import type { Muscle } from './library';
 /** The order the drawing program knows the muscle groups by. */
 export const GROUPS: Muscle[] = ['Shoulders', 'Arms', 'Chest', 'Back', 'Core', 'Legs'];
 /** Each group's own color at its strongest, for a muscle that was just worked. */
-const RICH: Record<Muscle, string> = { Legs: '#7a8f3a', Chest: '#bf6238', Back: '#4b8a7c', Shoulders: '#a84f60', Arms: '#c08a2c', Core: '#8f6a40' };
+const RICH: Record<Muscle, string> = { Legs: '#587534', Chest: '#a5bf57', Back: '#306592', Core: '#6fb0da', Shoulders: '#734a90', Arms: '#b985d3' };
 type Rgb = number[];
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const rgb = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);

@@ -30,7 +30,7 @@ export function Calendar({ now, logs, runs, runDay, start, onCircuits, fewest }:
   const data = month(at.y, at.m, logs, now, runs), count = data.cells.reduce((n, c) => n + c.runs.length, 0), busy = (c: Cell) => c.logs.length + c.runs.length > 0;
   // Opens on the latest active day of the month, until another day is tapped.
   const day = data.cells.find((c) => c.date === (picked ?? data.cells.filter((c) => (runDay ? c.runs.length > 0 : busy(c))).at(-1)?.date)), title = day && new Date(at.y, at.m, day.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-  const legend = <p className="legend quiet small"><span><span className="trio">{(['mon', 'wed', 'fri'] as const).map((k) => <i key={k} className="dot" style={{ background: toneOf(k) }} />)}</span>Workout</span><span><i className="dot ran" />Cardio</span><span><i className="dot hollow" />Missed</span></p>;
+  const legend = <p className="legend quiet small"><span><span className="trio">{(['mon', 'wed', 'fri', 'circuit'] as const).map((k) => <i key={k} className="dot" style={{ background: toneOf(k) }} />)}</span>Workout</span><span><i className="dot ran" />Cardio</span><span><i className="dot hollow" />Missed</span></p>;
   return <>
     <div className="row months">
       <div className="row">

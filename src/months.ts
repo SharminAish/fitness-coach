@@ -1,11 +1,16 @@
-import { DAYS, LIBRARY, TONES, type DayKey } from './library';
+import { DAYS, LIBRARY, ORANGE, TONES, type DayKey } from './library';
 import type { MoveName } from './motion';
 import { week, type WorkoutLog } from './plan';
 import { dayOf, type Run } from './runs';
 
 export interface Cell { date: number; logs: WorkoutLog[]; runs: Run[]; tone?: string; missed?: DayKey; today: boolean; later: boolean }
 export interface Month { blanks: number; cells: Cell[]; done: number; planned: number; extra: number; circuits: number }
-export const toneOf = (key: DayKey) => TONES[DAYS[key].focus[0]].tone;
+/** A workout's own color: halfway between its two muscle groups' shades. AMRAP has its own. */
+export const toneOf = (key: DayKey) => {
+  if (key === 'circuit') return ORANGE;
+  const [a, b] = DAYS[key].focus.map((m) => TONES[m].tone);
+  return '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
+};
 
 /** One month of the calendar. Missed days follow the same rules as the week on Home. */
 export function month(year: number, m: number, logs: WorkoutLog[], now: Date, runs: Run[] = []): Month {

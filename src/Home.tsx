@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Stage } from './Figure';
-import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
+import { DAYS, LIBRARY, ORANGE, TONES, type DayKey, type Muscle } from './library';
 import type { MoveName } from './motion';
 import { circuitsDone, combine, dose, movesFor, target, trainedYesterday, upcoming, week, type Mode, type WorkoutLog } from './plan';
 import { RecoveryPanel } from './Recovery';
@@ -9,6 +9,7 @@ import { Reminder } from './Backup';
 import { RunLog, Runner, type View } from './RunLog';
 import { dayOf, length, miles, type Run } from './runs';
 import { Chevron } from './bits';
+import { toneOf } from './months';
 import { describe, describeLog, lastLike, MOVES, repsLabel, repsText, suggest, type Minutes } from './amrap';
 import { loadChoice, loadMinutes, loadMode, loadName, saveChoice, saveMinutes, saveMode, saveName } from './storage';
 
@@ -59,14 +60,14 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
       <div className="week">
         {days.map((d) => (
           <button key={d.index} className={[d.today && 'today', d.log && 'done', d.skipped && 'skipped', ran(d.index) && 'ran'].filter(Boolean).join(' ')} aria-pressed={d.index === sel} onClick={() => show(d.index)}
-            style={{ '--lead': d.key ? TONES[DAYS[d.key].focus[0]].tone : 'transparent' } as CSSProperties}
+            style={{ '--lead': d.key ? toneOf(d.key) : 'transparent' } as CSSProperties}
             aria-label={`${d.long}, ${d.key ? DAYS[d.key].title : 'rest'}${d.log ? ', done' : d.skipped ? ', skipped' : ''}${ran(d.index) ? ', run' : ''}`}>
             <span>{d.long.slice(0, 3)}</span><b>{d.date}{ran(d.index) && <i />}</b>
-            <span className="dots">{d.key && DAYS[d.key].focus.map((m) => <Dot key={m} muscle={m} />)}</span>
+            <span className="dots">{d.key === 'circuit' ? <i className="dot" style={{ background: ORANGE }} /> : d.key && DAYS[d.key].focus.map((m) => <Dot key={m} muscle={m} />)}</span>
           </button>
         ))}
       </div>
-      <p className="key quiet">{(['mon', 'wed', 'fri'] as const).map((k) => <span key={k}><Dot muscle={DAYS[k].focus[0]} />{DAYS[k].title}</span>)}<span><i className="dot ran" />Run</span></p>
+      <p className="key quiet">{(['mon', 'wed', 'fri'] as const).map((k) => <span key={k}><i className="dot" style={{ background: toneOf(k) }} />{DAYS[k].title}</span>)}<span><i className="dot" style={{ background: ORANGE }} />AMRAP</span><span><i className="dot ran" />Run</span></p>
       <Reminder now={now} logs={logs} runs={runs} copy={copy} onBackUp={onBackUp} />
       <section className="card">
         {/* The key starts the figure afresh when the exercise changes. */}

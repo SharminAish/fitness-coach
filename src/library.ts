@@ -37,6 +37,9 @@ export const DAYS: Record<DayKey, { title: string; focus: Muscle[]; moves: MoveN
 };
 // Each muscle group keeps one color everywhere: tone for dots and bars, stage behind the figure.
 export const TONES: Record<Muscle, { tone: string; stage: string }> = {
-  Legs: { tone: '#93a06a', stage: '#3d4429' }, Chest: { tone: '#c4886a', stage: '#55352a' }, Back: { tone: '#7f9c93', stage: '#2f453f' },
-  Shoulders: { tone: '#b07f86', stage: '#4b3036' }, Arms: { tone: '#c09a5c', stage: '#54421f' }, Core: { tone: '#b5a184', stage: '#33261e' }
+  Legs: { tone: '#7f9858', stage: '#3a4528' }, Chest: { tone: '#b9c98f', stage: '#4a5433' },
+  Back: { tone: '#6189ab', stage: '#293b4b' }, Core: { tone: '#a3c4dc', stage: '#364c5d' },
+  Shoulders: { tone: '#987aa8', stage: '#41324a' }, Arms: { tone: '#ceb2dc', stage: '#53405d' }
 };
+/** The AMRAP Circuit works everything, so it has a color of its own. */
+export const ORANGE = '#dd8a48';
