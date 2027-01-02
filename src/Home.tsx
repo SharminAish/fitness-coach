@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Stage } from './Figure';
 import { DAYS, LIBRARY, TONES, type DayKey, type Muscle } from './library';
 import type { MoveName } from './motion';
-import { circuitsDone, combine, dose, movesFor, musclesOf, target, trainedYesterday, upcoming, week, type Mode, type WorkoutLog } from './plan';
+import { circuitsDone, combine, dose, movesFor, target, trainedYesterday, upcoming, week, type Mode, type WorkoutLog } from './plan';
 import { RecoveryPanel } from './Recovery';
 import { asName, type LastCopy } from './copies';
 import { Reminder } from './Backup';
@@ -66,6 +66,7 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
           </button>
         ))}
       </div>
+      <p className="key quiet">{(['mon', 'wed', 'fri'] as const).map((k) => <span key={k}><Dot muscle={DAYS[k].focus[0]} />{DAYS[k].title}</span>)}<span><i className="dot ran" />Run</span></p>
       <Reminder now={now} logs={logs} runs={runs} copy={copy} onBackUp={onBackUp} />
       <section className="card">
         {/* The key starts the figure afresh when the exercise changes. */}
@@ -73,8 +74,7 @@ export function Home({ now, logs, runs, onRuns, justFinished, copy, onBackUp, on
         <div>
           {note && <p className="quiet">{note}</p>}
           <h1>{key ? DAYS[key].title : 'Rest Day'}</h1>
-          {key ? <p className="chips">{musclesOf(moves).map((m) => <span key={m}><Dot muscle={m} />{m}</span>)}</p>
-            : sel >= today && <p className="quiet">Optional</p>}
+          {!key && sel >= today && <p className="quiet">Optional</p>}
         </div>
         {canStart && <>
           {circuit ? <>

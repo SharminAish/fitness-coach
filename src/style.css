@@ -40,7 +40,8 @@ button.greet { position: relative; } button.greet::after { content: ''; position
 .dots { display: flex; gap: 4px; height: 6px; } .dots .dot { width: 6px; height: 6px; }
 .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; }
 p + h1 { margin-top: 2px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--quiet); } h1 + .chips { margin-top: 10px; } .chips span { display: flex; align-items: center; gap: 6px; }
+/* What the colors in the week mean, on one line. */
+.key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 12.5px; margin: -4px 0; white-space: nowrap; } .key span { display: flex; align-items: center; gap: 5px; } .key .dot { width: 7px; height: 7px; }
 .card { background: var(--surface); border-radius: 24px; padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 .caption { display: block; text-align: center; color: #d8ccb6; font-size: 13px; padding: 5px 0; }
 /* A soft disc behind the figure and a darker band as the floor. */
