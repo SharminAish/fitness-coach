@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { body, GROUPS, shade, type Body } from './body';
-import { TONES, type Muscle } from './library';
+import { body, GROUPS, RICH, shade, type Body } from './body';
+import type { Muscle } from './library';
 import type { WorkoutLog } from './plan';
 import { recovery, when } from './recovery';
 import type { Run } from './runs';
 import { loadSore, saveSore } from './storage';
+
+/** The names under the figure, in two rows: each column is one workout. */
+const NAMES: Muscle[] = ['Legs', 'Back', 'Shoulders', 'Chest', 'Core', 'Arms'];
 
 export function RecoveryPanel({ logs, runs, now, startOpen }: { logs: WorkoutLog[]; runs: Run[]; now: number; startOpen: boolean }) {
   const [open, setOpen] = useState(startOpen), [sore, setSore] = useState(loadSore), [picked, setPicked] = useState<Muscle | null>(null);
@@ -49,6 +52,6 @@ function Figure({ heat, picked, onPick }: { heat: number[]; picked: Muscle | nul
   const choose = (m: Muscle) => { onPick(m === picked ? null : m); if (m !== picked && (m === 'Back' || m === 'Chest' || m === 'Core')) figure.current?.face(m === 'Back' ? 'back' : 'front'); };
   return <>
     <div ref={host} className="body" hidden={!works} />
-    <div className="groups">{GROUPS.map((m) => <button key={m} aria-pressed={m === picked} onClick={() => choose(m)}><i className="dot" style={{ background: TONES[m].tone }} />{m}</button>)}</div>
+    <div className="groups">{NAMES.map((m) => <button key={m} aria-pressed={m === picked} onClick={() => choose(m)}><i className="dot" style={{ background: RICH[m] }} />{m}</button>)}</div>
   </>;
 }
