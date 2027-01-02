@@ -14,9 +14,11 @@ h1 { font-size: 27px; line-height: 1.1; font-weight: 400; } h2 { font-size: 16px
 h1 + p { margin-top: 6px; }
 ol, ul { list-style: none; }
 .app { height: 100%; padding-top: max(12px, env(safe-area-inset-top)); max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
-/* Holds the page, and the still copy of the one sliding out. */
-.pages { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: clip; }
-.ghost { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; } .ghost:empty { display: none; }
+/* The tabs' pages lie side by side as one strip. --at says where the strip is (see slide.ts), --i which page this is. */
+.pages { flex: 1; min-height: 0; position: relative; overflow: clip; touch-action: pan-y; }
+.page { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.moving .page { transform: translateX(calc((var(--i) - var(--at)) * 100%)); transition: transform var(--move); }
+.moving.dragging :is(.page, .glass, .under) { transition: none; }
 .screen { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
 .screen > * { flex: none; }
 /* The blur can still reach about 43px below the iPhone's clock, so on the Home Screen app the first line of text starts just under that.
@@ -68,7 +70,9 @@ nav button { height: 44px; display: grid; place-items: center; color: var(--quie
 .lens::after { content: ''; position: absolute; inset: 0; border-radius: inherit; --rim: rgba(255, 238, 210, .42); box-shadow: inset 0 0 0 .5px var(--rim), inset 1px 1.5px 1px -.5px var(--rim), inset -1px -1.5px 1px -.5px var(--rim), inset 0 0 9px rgba(255, 238, 210, .14); }
 .under { position: absolute; inset: 0; transform: translateX(calc(var(--at) * -65cqw)); transition: transform var(--move); }
 .under > span { position: absolute; inset: 0; display: grid; place-items: center; transform: translateX(calc(var(--i) * 65cqw)) scale(1.3); }
-@media (prefers-reduced-motion: reduce) { .glass, .under { transition: none; } }
+/* Lifted a little while a finger moves it. */
+.lens { transition: transform .22s ease-out; } .dragging .lens { transform: scale(1.14, 1.1); }
+@media (prefers-reduced-motion: reduce) { .lens { transition: none; } }
 nav svg, .fold svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 .session { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 12px 20px max(20px, env(safe-area-inset-bottom)); }
